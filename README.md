@@ -1,11 +1,13 @@
 # 🦅 Dungeon Design Patterns (`dungeon-design-patterns`)
 
 <p align="center">
-  <strong>🇨🇳 简体中文</strong> · <a href="./README.en.md">🇺🇸 English</a>
+  <strong>🇨🇳 简体中文</strong> · <a href="./README.en.md">🇺🇸 English</a> · <a href="https://chenzhu50.github.io/dungeon-design-patterns/"><strong>🎮 在线试玩 3D 沙盘 (Live Demo)</strong></a>
 </p>
 
 > **告别“一章写一个一次性玩具小程序”的枯燥学法！**
 > 一套由 **AI 导师宪法自驱动** 的《大话设计模式》**Kotlin** 渐进式开源实战课程引擎 —— 用 **5 周时间**从零把一款 **「3D 战棋地下城 (`Three.js + KayKit GLB`)」** 打磨通关，在实战中自然吃透最契合状态、空间与行为建模的 **14 种经典设计模式 + 5 大面向对象设计原则**。
+
+[![Live 3D Demo](https://img.shields.io/badge/%F0%9F%8E%AE_Live_3D_Demo-%E7%82%B9%E5%87%BB%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-f59e0b?style=for-the-badge)](https://chenzhu50.github.io/dungeon-design-patterns/)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)
 ![Language: Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7F52FF.svg)

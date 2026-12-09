@@ -1,11 +1,13 @@
 # 🦅 Dungeon Design Patterns (`dungeon-design-patterns`)
 
 <p align="center">
-  <strong>🇺🇸 English</strong> · <a href="./README.md">🇨🇳 简体中文</a>
+  <strong>🇺🇸 English</strong> · <a href="./README.md">🇨🇳 简体中文</a> · <a href="https://chenzhu50.github.io/dungeon-design-patterns/"><strong>🎮 Play Live 3D Demo</strong></a>
 </p>
 
 > **Say goodbye to boring, isolated console toy demos!**
 > An **AI-Mentor-Driven (`AGENTS.md`)** progressive **Kotlin** course engine — build a complete **3D Tactical Dungeon RPG (`Three.js + KayKit GLB`)** over **5 weeks** while naturally mastering **14 game-native GoF Design Patterns + 5 core SOLID/OOP Principles**.
+
+[![Play Live 3D Demo](https://img.shields.io/badge/%F0%9F%8E%AE_Play_Live_3D_Demo-Launch_in_Browser-f59e0b?style=for-the-badge)](https://chenzhu50.github.io/dungeon-design-patterns/)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)
 ![Language: Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7F52FF.svg)
