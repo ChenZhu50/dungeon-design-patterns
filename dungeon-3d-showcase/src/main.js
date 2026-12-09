@@ -18,14 +18,14 @@ const gsap = window.gsap;
 const GRID = 8;
 const TILE = 2.0;
 const LAYOUT = [
-  ['W','W','W','W','W','W','W','W'],
-  ['W','.','.','H','.','C','.','W'],
-  ['W','.','W','W','.','W','.','W'],
-  ['W','.','.','.','H','.','.','W'],
-  ['W','H','W','.','.','W','.','W'],
-  ['W','.','.','F','.','.','H','W'],
-  ['W','.','W','.','H','.','.','W'],
-  ['W','W','W','W','W','W','W','W']
+  ['.','.','.','H','.','.','.','.'],
+  ['.','.','W','.','.','C','.','.'],
+  ['.','.','.','.','W','.','.','.'],
+  ['.','H','.','.','.','.','H','.'],
+  ['.','.','W','.','.','W','.','.'],
+  ['.','.','.','F','.','.','.','.'],
+  ['.','.','.','.','H','.','W','.'],
+  ['.','.','.','.','.','.','.','.']
 ];
 
 const gridToWorld = (g) => (g - 3.5) * TILE;
@@ -336,24 +336,10 @@ function buildTabletopDiorama() {
       cellGroup.userData = { propsSubGroup, fogTile, floorMesh };
 
       if (code === 'W') {
-        if (isOuter) {
-          // Front cutaway stone border stones (back edges gx===0 / gz===0 already have tall Gothic walls!)
-          if (gx === GRID - 1 || gz === GRID - 1) {
-            const curb = new THREE.Mesh(
-              new RoundedBoxGeometry(1.92, 0.34, 1.92, 2, 0.06),
-              new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88, metalness: 0.08 })
-            );
-            curb.position.y = 0.17;
-            curb.castShadow = true;
-            curb.receiveShadow = true;
-            propsSubGroup.add(curb);
-          }
-        } else {
-          // Interior Carved Ruined Stone Pillar
-          const pil = enableShadowsRecursive(assets.pillar.scene.clone());
-          pil.scale.set(0.68, 0.52, 0.68);
-          propsSubGroup.add(pil);
-        }
+        // Every 'W' cell renders a visible 3D Carved Stone Pillar (zero invisible border walls!)
+        const pil = enableShadowsRecursive(assets.pillar.scene.clone());
+        pil.scale.set(0.68, 0.52, 0.68);
+        propsSubGroup.add(pil);
       } else if (code === 'H') {
         // Sub-grate Glowing Elemental Core (shines up through the open iron grate!)
         const coreMat = new THREE.MeshBasicMaterial({
@@ -1291,18 +1277,53 @@ window.addEventListener('pointermove', (e) => {
   }
 });
 
+function findNextStepToward(tx, tz) {
+  const sx = world.hero.gx, sz = world.hero.gz;
+  if (sx === tx && sz === tz) return null;
+  if (LAYOUT[tz]?.[tx] === 'W') return null;
+
+  const visited = Array.from({ length: GRID }, () => Array(GRID).fill(false));
+  const queue = [];
+  visited[sz][sx] = true;
+
+  for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const nx = sx + dx, nz = sz + dz;
+    if (nx < 0 || nx >= GRID || nz < 0 || nz >= GRID) continue;
+    if (LAYOUT[nz][nx] === 'W') continue;
+    if (nx === tx && nz === tz) return [dx, dz];
+    // Don't path through living enemies unless they are the clicked target itself
+    const blockedByUnit = (world.boss.alive && world.boss.gx === nx && world.boss.gz === nz)
+                       || (world.minion.alive && world.minion.gx === nx && world.minion.gz === nz);
+    if (blockedByUnit) continue;
+    visited[nz][nx] = true;
+    queue.push({ x: nx, z: nz, first: [dx, dz] });
+  }
+
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const nx = cur.x + dx, nz = cur.z + dz;
+      if (nx < 0 || nx >= GRID || nz < 0 || nz >= GRID || visited[nz][nx]) continue;
+      if (LAYOUT[nz][nx] === 'W') continue;
+      if (nx === tx && nz === tz) return cur.first;
+      const blockedByUnit = (world.boss.alive && world.boss.gx === nx && world.boss.gz === nz)
+                         || (world.minion.alive && world.minion.gx === nx && world.minion.gz === nz);
+      if (blockedByUnit) continue;
+      visited[nz][nx] = true;
+      queue.push({ x: nx, z: nz, first: cur.first });
+    }
+  }
+  return null;
+}
+
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (!world || isBusy) return;
   if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 7) return;
   const cell = pickGridCell(e.clientX, e.clientY);
   if (!cell) return;
-  const dx = cell.gx - world.hero.gx;
-  const dz = cell.gz - world.hero.gz;
-  if (Math.abs(dx) + Math.abs(dz) === 1) {
-    executePlayerStep(dx, dz);
-  } else if (Math.abs(dx) + Math.abs(dz) > 1) {
-    if (Math.abs(dx) >= Math.abs(dz)) executePlayerStep(Math.sign(dx), 0);
-    else executePlayerStep(0, Math.sign(dz));
+  const step = findNextStepToward(cell.gx, cell.gz);
+  if (step) {
+    executePlayerStep(step[0], step[1]);
   }
 });
 
