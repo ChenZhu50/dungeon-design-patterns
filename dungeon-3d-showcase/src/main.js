@@ -167,7 +167,8 @@ const ASSET_LIST = {
   torch: './assets/torch_lit.glb',
   chest: './assets/chest_gold.glb',
   coins: './assets/coins.glb',
-  potion: './assets/potion_green.glb'
+  potion: './assets/potion_green.glb',
+  bannerYellow: './assets/banner_yellow.glb'
 };
 
 const assets = {};
@@ -194,6 +195,8 @@ let chestCoinsMesh = null;
 let shrinePotionGroup = null;
 let shrineRune = null;
 let hoverRune = null;
+let victoryFlagGroup = null;
+let victoryFlagRune = null;
 
 async function loadAllAssets() {
   const entries = Object.entries(ASSET_LIST);
@@ -423,6 +426,54 @@ function buildTabletopDiorama() {
     scene.add(marker);
     stepMarkers.push(marker);
   }
+
+  // 5) 3D Golden Royal Victory Banner Standard (spawns when Boss falls!)
+  victoryFlagGroup = new THREE.Group();
+  const flagPedestal = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.58, 0.22, 8),
+    new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.25 })
+  );
+  flagPedestal.position.y = 0.11;
+  flagPedestal.castShadow = true;
+  victoryFlagGroup.add(flagPedestal);
+
+  const flagPole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.065, 2.85, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 })
+  );
+  flagPole.position.y = 1.48;
+  flagPole.castShadow = true;
+  victoryFlagGroup.add(flagPole);
+
+  const flagCrown = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.22, 0),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfacc15).multiplyScalar(2.8) })
+  );
+  flagCrown.position.y = 3.02;
+  victoryFlagGroup.add(flagCrown);
+
+  const bannerCloth = enableShadowsRecursive(assets.bannerYellow.scene.clone());
+  bannerCloth.scale.setScalar(0.62);
+  bannerCloth.position.set(0, 0.22, -0.26);
+  bannerCloth.traverse((m) => {
+    if (m.isMesh) {
+      m.material = m.material.clone();
+      m.material.emissive = new THREE.Color(0xf59e0b);
+      m.material.emissiveIntensity = 0.45;
+    }
+  });
+  victoryFlagGroup.add(bannerCloth);
+
+  victoryFlagRune = vfx.createGroundRune(0xfacc15, 1.02);
+  victoryFlagRune.position.y = 0.07;
+  victoryFlagGroup.add(victoryFlagRune);
+
+  const flagLight = new THREE.PointLight(0xfbbf24, 5.5, 8.0, 1.6);
+  flagLight.position.set(0, 1.8, 0.4);
+  victoryFlagGroup.add(flagLight);
+
+  victoryFlagGroup.visible = false;
+  scene.add(victoryFlagGroup);
 }
 
 function buildCharacters() {
@@ -584,6 +635,8 @@ function createInitialWorld() {
     boss: { gx: 6, gz: 1, hp: 165, maxHp: 165, atk: 24, armor: 6, shield: 25, mp: 30, berserk: false, alive: true, facing: -Math.PI * 0.75 },
     chestOpened: false,
     fountainUsed: false,
+    flag: { spawned: false, gx: 6, gz: 1 },
+    victory: false,
     explored: exp
   };
   revealFog(w, 1, 6, false);
@@ -673,6 +726,20 @@ function syncSceneFromState(instant = false) {
   minionRig.root.visible = world.explored[world.minion.gz][world.minion.gx] && world.minion.alive;
   bossShieldGroup.visible = world.boss.alive && world.boss.shield > 0 && world.explored[world.boss.gz][world.boss.gx];
 
+  if (victoryFlagGroup) {
+    victoryFlagGroup.visible = Boolean(world.flag?.spawned);
+    if (world.flag?.spawned) {
+      victoryFlagGroup.position.x = gridToWorld(world.flag.gx);
+      victoryFlagGroup.position.z = gridToWorld(world.flag.gz);
+      if (instant) victoryFlagGroup.position.y = 0;
+    }
+  }
+  const modal = document.getElementById('victory-modal');
+  if (modal) {
+    if (world.victory) modal.classList.remove('hidden');
+    else modal.classList.add('hidden');
+  }
+
   updateReachableStepMarkers();
   syncHUD();
 }
@@ -715,13 +782,14 @@ function updateReachableStepMarkers() {
   const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
   dirs.forEach(([dx, dz], idx) => {
     const m = stepMarkers[idx];
-    if (!world.hero.alive || isBusy) { m.visible = false; return; }
+    if (!world.hero.alive || world.victory || isBusy) { m.visible = false; return; }
     const nx = world.hero.gx + dx, nz = world.hero.gz + dz;
     if (nx >= 0 && nx < GRID && nz >= 0 && nz < GRID && LAYOUT[nz][nx] !== 'W') {
       const hasEnemy = (world.boss.alive && world.boss.gx === nx && world.boss.gz === nz)
                     || (world.minion.alive && world.minion.gx === nx && world.minion.gz === nz);
+      const isFlag = world.flag?.spawned && world.flag.gx === nx && world.flag.gz === nz;
       m.position.set(gridToWorld(nx), 0.07, gridToWorld(nz));
-      m.material.color.setHex(hasEnemy ? 0xf43f5e : 0x38bdf8).multiplyScalar(1.8);
+      m.material.color.setHex(hasEnemy ? 0xf43f5e : (isFlag ? 0xfacc15 : 0x38bdf8)).multiplyScalar(1.8);
       m.visible = true;
     } else {
       m.visible = false;
@@ -770,8 +838,77 @@ function spawn3DFloatingNumber(worldPos, text, colorHex) {
   setTimeout(() => el.remove(), 800);
 }
 
+async function triggerVictoryFinale() {
+  world.victory = true;
+  world.hero.facing = 0;
+  gsap.to(heroRig.root.rotation, { y: 0, duration: 0.25 });
+  heroRig.fadeTo('Cheer', 0.15, true);
+  sfx.victory();
+  vfx.spawnLightPillar(heroRig.root.position, 0xfacc15, gsap);
+  vfx.burstSparks(heroRig.root.position.clone().setY(1.2), 0xfacc15, 48, 5.8);
+  spawn3DFloatingNumber(heroRig.root.position, '🏆 凯旋通关!', '#fde047');
+  setBanner('讨伐凯旋！已夺取黄金胜利战旗！');
+
+  if (window.confetti) {
+    window.confetti({ particleCount: 90, spread: 75, origin: { y: 0.62 } });
+  }
+
+  // Populate Victory Modal Summary
+  const stanceNames = { crit: '剑盾暴击流', pierce: '双手破甲流', arcane: '双持魔刃流' };
+  const activeEnc = [
+    enchants.fire ? '烈焰' : null,
+    enchants.thunder ? '雷电' : null,
+    enchants.vamp ? '鲜血' : null
+  ].filter(Boolean);
+  document.getElementById('vic-turns').textContent = `${world.turn} 回合`;
+  document.getElementById('vic-hp').textContent = `${world.hero.hp} / ${world.hero.maxHp}`;
+  document.getElementById('vic-build').textContent = `${stanceNames[stance]}${activeEnc.length ? ' · ' + activeEnc.join('+') : ''}`;
+
+  await sleep(480);
+  document.getElementById('victory-modal').classList.remove('hidden');
+}
+
+async function claimVictoryFlagDirectly() {
+  if (isBusy || world.victory || !world.flag?.spawned || !world.hero.alive) return;
+  isBusy = true;
+  updateReachableStepMarkers();
+
+  // Smoothly walk step-by-step along BFS path onto the flag tile
+  let guard = 0;
+  while ((world.hero.gx !== world.flag.gx || world.hero.gz !== world.flag.gz) && guard < 16) {
+    guard++;
+    const step = findNextStepToward(world.flag.gx, world.flag.gz);
+    if (!step) break;
+    const nx = world.hero.gx + step[0];
+    const nz = world.hero.gz + step[1];
+    world.hero.facing = Math.atan2(step[0], step[1]);
+    gsap.to(heroRig.root.rotation, { y: world.hero.facing, duration: 0.12 });
+    world.hero.gx = nx;
+    world.hero.gz = nz;
+    world.turn++;
+    heroRig.fadeTo('Running_A', 0.08, true);
+    sfx.step();
+    await gsap.to(heroRig.root.position, {
+      x: gridToWorld(nx),
+      z: gridToWorld(nz),
+      duration: 0.22,
+      ease: 'none'
+    });
+    revealFog(world, nx, nz, true);
+  }
+
+  if (world.hero.gx === world.flag.gx && world.hero.gz === world.flag.gz) {
+    await triggerVictoryFinale();
+    mementos.push(JSON.parse(JSON.stringify(world)));
+  } else {
+    heroRig.fadeTo(heroRig.defaultIdle, 0.15, true);
+  }
+  isBusy = false;
+  syncSceneFromState(false);
+}
+
 async function executePlayerStep(dx, dz) {
-  if (isBusy) return;
+  if (isBusy || world.victory) return;
   if (!world.hero.alive) {
     setBanner('勇者已倒下 · 点击底部「时光回溯」逆转时空');
     return;
@@ -808,6 +945,15 @@ async function executePlayerStep(dx, dz) {
     });
     heroRig.fadeTo(heroRig.defaultIdle, 0.16, true);
     revealFog(world, nx, nz, true);
+
+    // Check if stepped onto Golden Victory Banner!
+    if (world.flag?.spawned && nx === world.flag.gx && nz === world.flag.gz) {
+      await triggerVictoryFinale();
+      mementos.push(JSON.parse(JSON.stringify(world)));
+      isBusy = false;
+      syncSceneFromState(false);
+      return;
+    }
 
     // Tile Props Interaction
     const code = LAYOUT[nz][nx];
@@ -925,6 +1071,20 @@ async function animateHeroAttack(targetData, targetRig, isBoss) {
     await gsap.to(targetRig.root.position, { y: -1.35, duration: 0.36, ease: 'power2.in' });
     targetRig.root.visible = false;
     targetRig.root.position.y = 0;
+
+    if (isBoss) {
+      // Spawn Golden Royal Victory Banner from the sky onto Boss's tile!
+      world.flag = { spawned: true, gx: targetData.gx, gz: targetData.gz };
+      victoryFlagGroup.position.set(gridToWorld(targetData.gx), 6.5, gridToWorld(targetData.gz));
+      victoryFlagGroup.visible = true;
+      sfx.magicChime([523.25, 659.25, 783.99, 1046.5]);
+      await gsap.to(victoryFlagGroup.position, { y: 0, duration: 0.62, ease: 'bounce.out' });
+      shakeCamera(0.24);
+      vfx.spawnLightPillar(victoryFlagGroup.position, 0xfacc15, gsap);
+      vfx.burstSparks(victoryFlagGroup.position.clone().setY(0.4), 0xfacc15, 32, 4.6);
+      spawn3DFloatingNumber(victoryFlagGroup.position, '🚩 黄金战旗降临!', '#fde047');
+      setBanner('领主已讨伐！点击或踏上「黄金胜利战旗」即可凯旋通关！');
+    }
   } else {
     targetRig.fadeTo('Hit_A', 0.08, false);
     setBanner(`命中目标 · 造成 ${rem} 点伤害`);
@@ -1321,10 +1481,26 @@ function findNextStepToward(tx, tz) {
 }
 
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!world || isBusy) return;
+  if (!world || isBusy || world.victory) return;
   if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 7) return;
+
+  // Check direct 3D raycast hit on the Golden Victory Banner first!
+  if (world.flag?.spawned && victoryFlagGroup?.visible) {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    if (raycaster.intersectObject(victoryFlagGroup, true).length > 0) {
+      claimVictoryFlagDirectly();
+      return;
+    }
+  }
+
   const cell = pickGridCell(e.clientX, e.clientY);
   if (!cell) return;
+  if (world.flag?.spawned && cell.gx === world.flag.gx && cell.gz === world.flag.gz) {
+    claimVictoryFlagDirectly();
+    return;
+  }
   const step = findNextStepToward(cell.gx, cell.gz);
   if (step) {
     executePlayerStep(step[0], step[1]);
@@ -1418,6 +1594,11 @@ function animate() {
   }
   if (shrineRune && shrineRune.visible) shrineRune.rotation.y = -elapsed * 1.1;
   if (hoverRune && hoverRune.visible) hoverRune.rotation.y = elapsed * 1.4;
+  if (victoryFlagGroup && victoryFlagGroup.visible) {
+    if (victoryFlagRune) victoryFlagRune.rotation.y = elapsed * 1.8;
+    // Gentle royal banner breeze sway
+    victoryFlagGroup.rotation.y = Math.sin(elapsed * 2.0) * 0.12;
+  }
 
   // Flickering Wall Torch Flames & Lights
   torchLights.forEach((tl) => {

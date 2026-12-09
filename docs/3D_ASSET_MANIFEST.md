@@ -49,6 +49,7 @@
 | `chest_gold.glb` | 含独立盒盖节点 **`'chest_gold_lid'`**！ | 开箱动画：用 GSAP 旋转 `chestLidNode.rotation.x` 至 `-1.75` 弧度即可开盖！ |
 | `coins.glb` | `1.4 × 1.15 × 1.6` | 缩放 `0.55` 置于宝箱内部，开箱时设为 `visible = true` |
 | `potion_green.glb` | 高 `0.88` | 圣泉恢复药剂 / 背包战利品 3D 展示模型 |
+| `banner_yellow.glb` | `2.2 × 3.2 × 0.37`（黄色纹章战旗） | 缩放 `0.62` 挂载于黄金旗杆，作为击杀领主后从天而降的通关胜利战旗 |
 
 ---
 

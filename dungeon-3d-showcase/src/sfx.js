@@ -103,6 +103,25 @@ class SoundEngine {
     osc.start(t);
     osc.stop(t + 0.39);
   }
+
+  victory() {
+    if (!this._ensure()) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
+      const st = now + i * 0.085;
+      const dur = i === notes.length - 1 ? 0.85 : 0.42;
+      osc.frequency.setValueAtTime(freq, st);
+      g.gain.setValueAtTime(0.13, st);
+      g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(st);
+      osc.stop(st + dur + 0.02);
+    });
+  }
 }
 
 export const sfx = new SoundEngine();
