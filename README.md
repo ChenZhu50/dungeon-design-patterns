@@ -1,5 +1,9 @@
 # 🦅 Dungeon Design Patterns (`dungeon-design-patterns`)
 
+<p align="center">
+  <strong>🇨🇳 简体中文</strong> · <a href="./README.en.md">🇺🇸 English</a>
+</p>
+
 > **告别“一章写一个一次性玩具小程序”的枯燥学法！**
 > 一套由 **AI 导师宪法自驱动** 的《大话设计模式》**Kotlin** 渐进式开源实战课程引擎 —— 通过 **「3D 战棋地下城 (`Three.js + KayKit GLB`)」** 与 **「企业级电商风控与规则中台」** 两大完整项目，用 9 周时间自然吃透全部 **24 种设计模式 + 6 大面向对象设计原则**。
 
