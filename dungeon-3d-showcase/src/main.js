@@ -1,0 +1,1428 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { VFXManager } from './vfx.js';
+import { sfx } from './sfx.js';
+
+const gsap = window.gsap;
+
+// ============================================================================
+// 1. DUNGEON MAP & GAME DOMAIN CONFIG
+// ============================================================================
+const GRID = 8;
+const TILE = 2.0;
+const LAYOUT = [
+  ['W','W','W','W','W','W','W','W'],
+  ['W','.','.','H','.','C','.','W'],
+  ['W','.','W','W','.','W','.','W'],
+  ['W','.','.','.','H','.','.','W'],
+  ['W','H','W','.','.','W','.','W'],
+  ['W','.','.','F','.','.','H','W'],
+  ['W','.','W','.','H','.','.','W'],
+  ['W','W','W','W','W','W','W','W']
+];
+
+const gridToWorld = (g) => (g - 3.5) * TILE;
+
+// ============================================================================
+// 2. THREE.JS PBR + SHADOWS + UNREAL BLOOM PIPELINE
+// ============================================================================
+const container = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060a12);
+scene.fog = new THREE.FogExp2(0x060a12, 0.018);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 120);
+camera.position.set(13.5, 15.5, 15.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.target.set(0, 0.6, 0);
+controls.minDistance = 9;
+controls.maxDistance = 30;
+controls.maxPolarAngle = Math.PI * 0.44;
+controls.minPolarAngle = 0.32;
+
+// Post-processing Composer (HDR Selective UnrealBloom)
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.58, // strength
+  0.42, // radius
+  0.86  // high threshold so only HDR emissives > 0.86 glow!
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// Cinematic Lighting Setup
+const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e1b2e, 0.65);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xdbeafe, 1.85);
+dirLight.position.set(11, 20, 9);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.near = 2;
+dirLight.shadow.camera.far = 48;
+const dCam = 12.5;
+dirLight.shadow.camera.left = -dCam;
+dirLight.shadow.camera.right = dCam;
+dirLight.shadow.camera.top = dCam;
+dirLight.shadow.camera.bottom = -dCam;
+dirLight.shadow.bias = -0.0005;
+scene.add(dirLight);
+
+const vfx = new VFXManager(scene);
+
+// ============================================================================
+// 3. SKELETAL ANIMATION ACTOR CONTROLLER
+// ============================================================================
+class ActorRig {
+  constructor(gltf, scale = 1.0) {
+    this.root = new THREE.Group();
+    this.model = gltf.scene;
+    this.model.scale.setScalar(scale);
+    this.root.add(this.model);
+
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this.clips = {};
+    gltf.animations.forEach((clip) => {
+      this.clips[clip.name] = this.mixer.clipAction(clip);
+    });
+
+    this.currentAction = null;
+    this.defaultIdle = 'Idle';
+
+    this.model.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    this.mixer.addEventListener('finished', () => {
+      if (this._recoverIdle) {
+        this.fadeTo(this.defaultIdle, 0.22, true);
+      }
+    });
+  }
+
+  fadeTo(name, duration = 0.18, loop = true) {
+    const next = this.clips[name] || this.clips[this.defaultIdle];
+    if (!next) return;
+    this._recoverIdle = !loop;
+
+    next.reset();
+    next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    next.clampWhenFinished = !loop;
+    next.play();
+
+    if (this.currentAction && this.currentAction !== next) {
+      this.currentAction.crossFadeTo(next, duration, false);
+    }
+    this.currentAction = next;
+  }
+
+  update(dt) {
+    this.mixer.update(dt);
+  }
+}
+
+// ============================================================================
+// 4. ASSET LOADING & DIORAMA SCENE CONSTRUCTION
+// ============================================================================
+const loader = new GLTFLoader();
+const ASSET_LIST = {
+  knight: './assets/Knight.glb',
+  skelMage: './assets/Skeleton_Mage.glb',
+  skelWarrior: './assets/Skeleton_Warrior.glb',
+  skelMinion: './assets/Skeleton_Minion.glb',
+  floor: './assets/floor_tile.glb',
+  floorDeco: './assets/floor_decorated.glb',
+  floorGrate: './assets/floor_grate.glb',
+  wallArched: './assets/wall_arched.glb',
+  wallWindow: './assets/wall_window.glb',
+  pillar: './assets/pillar.glb',
+  torch: './assets/torch_lit.glb',
+  chest: './assets/chest_gold.glb',
+  coins: './assets/coins.glb',
+  potion: './assets/potion_green.glb'
+};
+
+const assets = {};
+const tileGroups = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+const hazardCores = [];
+const torchLights = [];
+const stepMarkers = [];
+
+let heroRig = null;
+let minionRig = null;
+let bossIceRig = null;
+let bossLavaRig = null;
+let activeBossRig = null;
+
+let knightWeapons = {};
+let knightSwordMats = [];
+let heroSwordLight = null;
+let heroVampRing = null;
+let lightningLine = null;
+
+let bossShieldGroup = new THREE.Group();
+let chestLidNode = null;
+let chestCoinsMesh = null;
+let shrinePotionGroup = null;
+let shrineRune = null;
+let hoverRune = null;
+
+async function loadAllAssets() {
+  const entries = Object.entries(ASSET_LIST);
+  let loaded = 0;
+  const bar = document.getElementById('load-bar');
+  const pctText = document.getElementById('load-pct');
+
+  await Promise.all(entries.map(async ([key, url]) => {
+    const gltf = await loader.loadAsync(url);
+    assets[key] = gltf;
+    loaded++;
+    const pct = Math.round((loaded / entries.length) * 100);
+    if (bar) bar.style.width = `${pct}%`;
+    if (pctText) pctText.textContent = `${pct}%`;
+  }));
+}
+
+function enableShadowsRecursive(obj) {
+  obj.traverse((c) => {
+    if (c.isMesh) {
+      c.castShadow = true;
+      c.receiveShadow = true;
+    }
+  });
+  return obj;
+}
+
+function buildTabletopDiorama() {
+  // 1) Sculpted Floating Obsidian & Antique-Gold Tabletop Plinth
+  const plinthGroup = new THREE.Group();
+  const baseGeo = new RoundedBoxGeometry(17.2, 1.3, 17.2, 4, 0.22);
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x0f141f, roughness: 0.75, metalness: 0.25 });
+  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+  baseMesh.position.y = -0.72;
+  baseMesh.receiveShadow = true;
+  plinthGroup.add(baseMesh);
+
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x8a6d2f, roughness: 0.35, metalness: 0.82 });
+  const barThick = 0.24;
+  const barLen = 16.48;
+  [
+    [0, -0.06, -8.12, barLen, 0.22, barThick],
+    [0, -0.06,  8.12, barLen, 0.22, barThick],
+    [-8.12, -0.06, 0, barThick, 0.22, barLen],
+    [ 8.12, -0.06, 0, barThick, 0.22, barLen]
+  ].forEach(([x, y, z, sx, sy, sz]) => {
+    const edgeBar = new THREE.Mesh(new RoundedBoxGeometry(sx, sy, sz, 2, 0.05), trimMat);
+    edgeBar.position.set(x, y, z);
+    plinthGroup.add(edgeBar);
+  });
+
+  // Under-island tapered rocky stalactite base
+  const underGeo = new THREE.ConeGeometry(10.2, 5.2, 7);
+  underGeo.rotateX(Math.PI);
+  const underMat = new THREE.MeshStandardMaterial({ color: 0x090d15, roughness: 0.92, flatShading: true });
+  const underMesh = new THREE.Mesh(underGeo, underMat);
+  underMesh.position.y = -3.8;
+  plinthGroup.add(underMesh);
+  scene.add(plinthGroup);
+
+  // 2) Cutaway Gothic Back Walls (North z = -8 and West x = -8) + Flickering Torches
+  const backWallGroup = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const offset = -6.0 + i * 4.0;
+    // North Wall (-Z)
+    const nw = enableShadowsRecursive((i % 2 === 1 ? assets.wallWindow : assets.wallArched).scene.clone());
+    nw.position.set(offset, 0, -8.0);
+    backWallGroup.add(nw);
+
+    // West Wall (-X)
+    const ww = enableShadowsRecursive((i % 2 === 0 ? assets.wallWindow : assets.wallArched).scene.clone());
+    ww.position.set(-8.0, 0, offset);
+    ww.rotation.y = Math.PI / 2;
+    backWallGroup.add(ww);
+  }
+  // Corner Tower Pillar at (-8, -8)
+  const cornerPillar = enableShadowsRecursive(assets.pillar.scene.clone());
+  cornerPillar.position.set(-8.0, 0, -8.0);
+  backWallGroup.add(cornerPillar);
+
+  // Mounted Glowing Wall Torches with Real PointLights
+  const torchSpots = [
+    { x: -4.0, y: 2.2, z: -7.45, ry: 0 },
+    { x: 4.0,  y: 2.2, z: -7.45, ry: 0 },
+    { x: -7.45, y: 2.2, z: -4.0, ry: Math.PI / 2 },
+    { x: -7.45, y: 2.2, z: 4.0,  ry: Math.PI / 2 }
+  ];
+  torchSpots.forEach((ts, idx) => {
+    const tm = enableShadowsRecursive(assets.torch.scene.clone());
+    tm.position.set(ts.x, ts.y, ts.z);
+    tm.rotation.y = ts.ry;
+    backWallGroup.add(tm);
+
+    // HDR Glowing Flame Core for UnrealBloom
+    const flame = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.16, 1),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7b1a).multiplyScalar(2.8) })
+    );
+    flame.position.set(ts.x, ts.y + 0.58, ts.z);
+    backWallGroup.add(flame);
+
+    const pt = new THREE.PointLight(0xff8c38, 5.5, 11.5, 1.7);
+    pt.position.set(ts.x + (ts.ry ? 0.45 : 0), ts.y + 0.65, ts.z + (ts.ry ? 0 : 0.45));
+    backWallGroup.add(pt);
+    torchLights.push({ light: pt, flame, baseY: ts.y + 0.58, seed: idx * 2.1 });
+  });
+  scene.add(backWallGroup);
+
+  // 3) Build 8x8 Dungeon Grid Cells
+  for (let gz = 0; gz < GRID; gz++) {
+    for (let gx = 0; gx < GRID; gx++) {
+      const cellGroup = new THREE.Group();
+      const wx = gridToWorld(gx);
+      const wz = gridToWorld(gz);
+      cellGroup.position.set(wx, 0, wz);
+
+      const code = LAYOUT[gz][gx];
+      const isOuter = (gx === 0 || gz === 0 || gx === GRID - 1 || gz === GRID - 1);
+
+      // Base Stone Tile (avoid candle props on outer border or pillar tiles)
+      const floorSrc = code === 'H'
+        ? assets.floorGrate
+        : (code !== 'W' && !isOuter && (gx + gz) % 3 === 0 ? assets.floorDeco : assets.floor);
+      const floorMesh = enableShadowsRecursive(floorSrc.scene.clone());
+      floorMesh.rotation.y = ((gx * 3 + gz) % 4) * (Math.PI / 2);
+      cellGroup.add(floorMesh);
+
+      // Fog-of-war shadowy veil shroud (hides unexplored props while keeping dark stone board intact)
+      const fogTile = new THREE.Mesh(
+        new RoundedBoxGeometry(1.94, 0.26, 1.94, 2, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.95, metalness: 0.05 })
+      );
+      fogTile.position.y = 0.02;
+      fogTile.receiveShadow = true;
+      fogTile.visible = false;
+
+      const propsSubGroup = new THREE.Group();
+      cellGroup.add(propsSubGroup);
+      cellGroup.add(fogTile);
+      cellGroup.userData = { propsSubGroup, fogTile, floorMesh };
+
+      if (code === 'W') {
+        if (isOuter) {
+          // Front cutaway stone border stones (back edges gx===0 / gz===0 already have tall Gothic walls!)
+          if (gx === GRID - 1 || gz === GRID - 1) {
+            const curb = new THREE.Mesh(
+              new RoundedBoxGeometry(1.92, 0.34, 1.92, 2, 0.06),
+              new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88, metalness: 0.08 })
+            );
+            curb.position.y = 0.17;
+            curb.castShadow = true;
+            curb.receiveShadow = true;
+            propsSubGroup.add(curb);
+          }
+        } else {
+          // Interior Carved Ruined Stone Pillar
+          const pil = enableShadowsRecursive(assets.pillar.scene.clone());
+          pil.scale.set(0.68, 0.52, 0.68);
+          propsSubGroup.add(pil);
+        }
+      } else if (code === 'H') {
+        // Sub-grate Glowing Elemental Core (shines up through the open iron grate!)
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(0x38bdf8).multiplyScalar(2.4)
+        });
+        const coreMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.65), coreMat);
+        coreMesh.rotation.x = -Math.PI / 2;
+        coreMesh.position.y = -0.04;
+        propsSubGroup.add(coreMesh);
+        hazardCores.push(coreMat);
+      } else if (code === 'C') {
+        // Animated Hinged Gold Treasure Chest + Coins inside
+        const chestObj = enableShadowsRecursive(assets.chest.scene.clone());
+        chestObj.scale.setScalar(0.95);
+        chestObj.rotation.y = -Math.PI * 0.25;
+        chestObj.traverse((n) => {
+          if (n.name === 'chest_gold_lid') chestLidNode = n;
+        });
+        propsSubGroup.add(chestObj);
+
+        chestCoinsMesh = enableShadowsRecursive(assets.coins.scene.clone());
+        chestCoinsMesh.scale.setScalar(0.55);
+        chestCoinsMesh.position.y = 0.12;
+        chestCoinsMesh.visible = false;
+        propsSubGroup.add(chestCoinsMesh);
+      } else if (code === 'F') {
+        // Emerald Healing Shrine Pedestal + Levitating Potion & Rune Ring
+        const ped = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.72, 0.32, 8),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.3 })
+        );
+        ped.position.y = 0.16;
+        ped.castShadow = true;
+        ped.receiveShadow = true;
+        propsSubGroup.add(ped);
+
+        shrinePotionGroup = new THREE.Group();
+        const pot = enableShadowsRecursive(assets.potion.scene.clone());
+        pot.scale.setScalar(1.05);
+        pot.traverse((m) => {
+          if (m.isMesh) {
+            m.material = m.material.clone();
+            m.material.emissive = new THREE.Color(0x10b981);
+            m.material.emissiveIntensity = 0.85;
+          }
+        });
+        shrinePotionGroup.add(pot);
+        shrinePotionGroup.position.y = 0.55;
+        propsSubGroup.add(shrinePotionGroup);
+
+        shrineRune = vfx.createGroundRune(0x10b981, 0.88);
+        shrineRune.position.y = 0.06;
+        propsSubGroup.add(shrineRune);
+      }
+
+      scene.add(cellGroup);
+      tileGroups[gz][gx] = cellGroup;
+    }
+  }
+
+  // 4) Hover Selector Rune & Reachable Step Rings
+  hoverRune = vfx.createGroundRune(0x38bdf8, 0.92);
+  hoverRune.position.y = 0.07;
+  hoverRune.visible = false;
+  scene.add(hoverRune);
+
+  for (let i = 0; i < 4; i++) {
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(0.28, 0.38, 24),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0x38bdf8).multiplyScalar(1.8),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    marker.rotation.x = -Math.PI / 2;
+    marker.visible = false;
+    scene.add(marker);
+    stepMarkers.push(marker);
+  }
+}
+
+function buildCharacters() {
+  // 1) HERO PALADIN (Knight.glb)
+  heroRig = new ActorRig(assets.knight, 1.12);
+  const weaponNames = [
+    '1H_Sword', '2H_Sword', '1H_Sword_Offhand',
+    'Badge_Shield', 'Rectangle_Shield', 'Round_Shield', 'Spike_Shield'
+  ];
+  heroRig.model.traverse((n) => {
+    if (weaponNames.includes(n.name)) {
+      knightWeapons[n.name] = n;
+    }
+  });
+  // Clone sword materials so HDR Enchantment glow affects ONLY the blades!
+  ['1H_Sword', '2H_Sword', '1H_Sword_Offhand'].forEach((wn) => {
+    const node = knightWeapons[wn];
+    if (node) {
+      node.traverse((m) => {
+        if (m.isMesh) {
+          m.material = m.material.clone();
+          knightSwordMats.push(m.material);
+        }
+      });
+    }
+  });
+
+  heroSwordLight = new THREE.PointLight(0xff6b1a, 4.0, 6.5, 1.6);
+  heroSwordLight.position.set(0.5, 1.3, 0.5);
+  heroRig.root.add(heroSwordLight);
+
+  heroVampRing = vfx.createGroundRune(0xf43f5e, 0.95);
+  heroVampRing.position.y = 0.06;
+  heroRig.root.add(heroVampRing);
+
+  // Dynamic 3D Lightning Bolt Line around Hero Sword (for Thunder Decorator)
+  const lGeo = new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: 8 }, () => new THREE.Vector3())
+  );
+  lightningLine = new THREE.Line(
+    lGeo,
+    new THREE.LineBasicMaterial({ color: new THREE.Color(0x38bdf8).multiplyScalar(3.0) })
+  );
+  lightningLine.visible = false;
+  heroRig.root.add(lightningLine);
+
+  scene.add(heroRig.root);
+
+  // 2) PATROL SKELETON MINION
+  minionRig = new ActorRig(assets.skelMinion, 1.02);
+  minionRig.defaultIdle = 'Idle_Combat';
+  minionRig.model.traverse((m) => {
+    if (m.isMesh && m.name.includes('Eyes')) {
+      m.material = m.material.clone();
+      m.material.emissive = new THREE.Color(0xfacc15);
+      m.material.emissiveIntensity = 2.4;
+    }
+  });
+  scene.add(minionRig.root);
+
+  // 3) ICE BIOME BOSS: Frost Lich (Skeleton_Mage.glb + Glowing Frost Crystal Staff)
+  bossIceRig = new ActorRig(assets.skelMage, 1.34);
+  bossIceRig.defaultIdle = 'Idle_Combat';
+  attachBossWeapon(bossIceRig, 0x38bdf8, 'staff');
+  scene.add(bossIceRig.root);
+
+  // 4) LAVA BIOME BOSS: Hellfire Warlord (Skeleton_Warrior.glb + Glowing Molten Greatsword)
+  bossLavaRig = new ActorRig(assets.skelWarrior, 1.38);
+  bossLavaRig.defaultIdle = 'Idle_Combat';
+  attachBossWeapon(bossLavaRig, 0xff451a, 'blade');
+  scene.add(bossLavaRig.root);
+
+  // Orbiting 3D Arcane Shield Crystals around Active Boss
+  for (let i = 0; i < 4; i++) {
+    const crystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.22, 0),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0x38bdf8).multiplyScalar(2.2),
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    bossShieldGroup.add(crystal);
+  }
+  scene.add(bossShieldGroup);
+}
+
+function attachBossWeapon(rig, glowHex, kind) {
+  let handSlot = null;
+  rig.model.traverse((n) => {
+    if (n.name === 'handslot.r') handSlot = n;
+    if (n.isMesh && n.name.includes('Eyes')) {
+      n.material = n.material.clone();
+      n.material.emissive = new THREE.Color(glowHex);
+      n.material.emissiveIntensity = 3.2;
+    }
+  });
+  if (!handSlot) return;
+
+  const wGroup = new THREE.Group();
+  if (kind === 'staff') {
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.045, 1.85, 8),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+    );
+    shaft.position.y = 0.45;
+    wGroup.add(shaft);
+
+    const orb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.20, 0),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(glowHex).multiplyScalar(2.8) })
+    );
+    orb.position.y = 1.48;
+    wGroup.add(orb);
+  } else {
+    const hilt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8),
+      new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.8, roughness: 0.3 })
+    );
+    wGroup.add(hilt);
+    const guard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.08, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.25 })
+    );
+    guard.position.y = 0.24;
+    wGroup.add(guard);
+    const blade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 1.45, 4),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(glowHex).multiplyScalar(2.5) })
+    );
+    blade.scale.z = 0.35;
+    blade.position.y = 0.98;
+    wGroup.add(blade);
+  }
+  handSlot.add(wGroup);
+}
+
+// ============================================================================
+// 5. GAME STATE & GOF DESIGN PATTERNS EXECUTION
+// ============================================================================
+let biome = 'ice';
+let stance = 'crit';
+let enchants = { fire: true, thunder: false, vamp: true };
+let codeLang = 'kotlin';
+let lastPattern = 'decorator';
+let bossAST = { hpLt: 45, action: 'CAST HEAL', elseAction: 'ATTACK', raw: 'IF HP < 45 THEN CAST HEAL ELSE ATTACK' };
+
+let world = null;
+let mementos = [];
+let isBusy = false;
+
+function createInitialWorld() {
+  const exp = Array.from({ length: GRID }, () => Array(GRID).fill(false));
+  const w = {
+    turn: 0,
+    hero: { gx: 1, gz: 6, hp: 120, maxHp: 120, atk: 22, alive: true, facing: 0 },
+    minion: { gx: 3, gz: 3, hp: 56, maxHp: 56, atk: 12, armor: 2, shield: 0, alive: true, facing: 0 },
+    boss: { gx: 6, gz: 1, hp: 165, maxHp: 165, atk: 24, armor: 6, shield: 25, mp: 30, berserk: false, alive: true, facing: -Math.PI * 0.75 },
+    chestOpened: false,
+    fountainUsed: false,
+    explored: exp
+  };
+  revealFog(w, 1, 6, false);
+  return w;
+}
+
+function revealFog(w, cx, cz, animateRise = true) {
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (Math.abs(dx) + Math.abs(dz) <= 3) {
+        const nx = cx + dx, nz = cz + dz;
+        if (nx >= 0 && nx < GRID && nz >= 0 && nz < GRID && !w.explored[nz][nx]) {
+          w.explored[nz][nx] = true;
+          const tg = tileGroups[nz]?.[nx];
+          if (tg && animateRise) {
+            tg.userData.fogTile.visible = false;
+            tg.userData.floorMesh.visible = true;
+            tg.userData.propsSubGroup.visible = true;
+            gsap.fromTo(tg.position, { y: -0.9 }, { y: 0, duration: 0.48, ease: 'back.out(1.4)' });
+          }
+        }
+      }
+    }
+  }
+}
+
+function syncSceneFromState(instant = false) {
+  // Tile fog visibility (shrouded dark obsidian slabs vs illuminated KayKit dungeon tiles)
+  for (let gz = 0; gz < GRID; gz++) {
+    for (let gx = 0; gx < GRID; gx++) {
+      const tg = tileGroups[gz][gx];
+      const exp = world.explored[gz][gx];
+      tg.visible = true;
+      tg.userData.fogTile.visible = !exp;
+      tg.userData.floorMesh.visible = exp;
+      tg.userData.propsSubGroup.visible = exp;
+      if (instant) tg.position.y = exp ? 0 : -0.18;
+    }
+  }
+
+  // Chest & Shrine props
+  if (chestLidNode) {
+    gsap.to(chestLidNode.rotation, {
+      x: world.chestOpened ? -1.75 : 0,
+      duration: instant ? 0.01 : 0.7,
+      ease: 'back.out(1.6)'
+    });
+  }
+  if (chestCoinsMesh) chestCoinsMesh.visible = world.chestOpened;
+  if (shrinePotionGroup) shrinePotionGroup.visible = !world.fountainUsed;
+  if (shrineRune) shrineRune.visible = !world.fountainUsed;
+
+  // Biome Lighting & Boss Switch (Abstract Factory Chapter 15)
+  const isIce = biome === 'ice';
+  const bgHex = isIce ? 0x060a14 : 0x130709;
+  scene.background.setHex(bgHex);
+  scene.fog.color.setHex(bgHex);
+  hemiLight.color.setHex(isIce ? 0x7dd3fc : 0xfda4af);
+  dirLight.color.setHex(isIce ? 0xdbeafe : 0xffedd5);
+  vfx.setBiomeAtmosphere(biome);
+  hazardCores.forEach((mat) => {
+    mat.color.setHex(isIce ? 0x38bdf8 : 0xff4d12).multiplyScalar(2.4);
+  });
+
+  bossIceRig.root.visible = isIce && world.explored[world.boss.gz][world.boss.gx];
+  bossLavaRig.root.visible = !isIce && world.explored[world.boss.gz][world.boss.gx];
+  activeBossRig = isIce ? bossIceRig : bossLavaRig;
+
+  // Apply Hero Stance Weapons & Enchantment Glow
+  applyHeroVisualLoadout();
+
+  if (instant) {
+    heroRig.root.position.set(gridToWorld(world.hero.gx), 0, gridToWorld(world.hero.gz));
+    heroRig.root.rotation.y = world.hero.facing;
+    heroRig.fadeTo(world.hero.alive ? heroRig.defaultIdle : 'Death_A_Pose', 0.05, world.hero.alive);
+
+    minionRig.root.position.set(gridToWorld(world.minion.gx), 0, gridToWorld(world.minion.gz));
+    minionRig.fadeTo(world.minion.alive ? 'Idle_Combat' : 'Death_C_Pose', 0.05, world.minion.alive);
+
+    [bossIceRig, bossLavaRig].forEach((br) => {
+      br.root.position.set(gridToWorld(world.boss.gx), 0, gridToWorld(world.boss.gz));
+      br.root.rotation.y = world.boss.facing;
+      br.fadeTo(world.boss.alive ? 'Idle_Combat' : 'Death_C_Pose', 0.05, world.boss.alive);
+    });
+  }
+
+  minionRig.root.visible = world.explored[world.minion.gz][world.minion.gx] && world.minion.alive;
+  bossShieldGroup.visible = world.boss.alive && world.boss.shield > 0 && world.explored[world.boss.gz][world.boss.gx];
+
+  updateReachableStepMarkers();
+  syncHUD();
+}
+
+function applyHeroVisualLoadout() {
+  Object.values(knightWeapons).forEach((w) => { w.visible = false; });
+  if (stance === 'crit') {
+    if (knightWeapons['1H_Sword']) knightWeapons['1H_Sword'].visible = true;
+    if (knightWeapons['Badge_Shield']) knightWeapons['Badge_Shield'].visible = true;
+    heroRig.defaultIdle = 'Idle';
+  } else if (stance === 'pierce') {
+    if (knightWeapons['2H_Sword']) knightWeapons['2H_Sword'].visible = true;
+    heroRig.defaultIdle = '2H_Melee_Idle';
+  } else {
+    if (knightWeapons['1H_Sword']) knightWeapons['1H_Sword'].visible = true;
+    if (knightWeapons['1H_Sword_Offhand']) knightWeapons['1H_Sword_Offhand'].visible = true;
+    heroRig.defaultIdle = 'Idle';
+  }
+
+  // HDR Sword Blade Glow based on active Enchantment Decorators
+  let glowHex = 0x334155;
+  let intensity = 0.0;
+  if (enchants.fire) { glowHex = 0xff5a14; intensity = 2.8; }
+  else if (enchants.thunder) { glowHex = 0x38bdf8; intensity = 2.8; }
+  else if (enchants.vamp) { glowHex = 0xf43f5e; intensity = 2.4; }
+  else if (stance === 'arcane') { glowHex = 0xa855f7; intensity = 1.8; }
+
+  knightSwordMats.forEach((mat) => {
+    mat.emissive = new THREE.Color(glowHex);
+    mat.emissiveIntensity = intensity;
+  });
+
+  heroSwordLight.color.setHex(glowHex);
+  heroSwordLight.intensity = intensity > 0 ? 4.8 : 0.6;
+  heroVampRing.visible = enchants.vamp && world.hero.alive;
+  lightningLine.visible = enchants.thunder && world.hero.alive;
+}
+
+function updateReachableStepMarkers() {
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  dirs.forEach(([dx, dz], idx) => {
+    const m = stepMarkers[idx];
+    if (!world.hero.alive || isBusy) { m.visible = false; return; }
+    const nx = world.hero.gx + dx, nz = world.hero.gz + dz;
+    if (nx >= 0 && nx < GRID && nz >= 0 && nz < GRID && LAYOUT[nz][nx] !== 'W') {
+      const hasEnemy = (world.boss.alive && world.boss.gx === nx && world.boss.gz === nz)
+                    || (world.minion.alive && world.minion.gx === nx && world.minion.gz === nz);
+      m.position.set(gridToWorld(nx), 0.07, gridToWorld(nz));
+      m.material.color.setHex(hasEnemy ? 0xf43f5e : 0x38bdf8).multiplyScalar(1.8);
+      m.visible = true;
+    } else {
+      m.visible = false;
+    }
+  });
+}
+
+// ============================================================================
+// 6. CINEMATIC TURN SEQUENCER (Async Skeletal Animations + GSAP)
+// ============================================================================
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function shakeCamera(intensity = 0.25) {
+  const orig = controls.target.clone();
+  gsap.fromTo(
+    controls.target,
+    { x: orig.x + (Math.random() - 0.5) * intensity, y: orig.y + intensity * 0.5 },
+    { x: 0, y: 0.6, z: 0, duration: 0.32, ease: 'elastic.out(1.2, 0.4)' }
+  );
+}
+
+function spawn3DFloatingNumber(worldPos, text, colorHex) {
+  const v = worldPos.clone();
+  v.y += 2.2;
+  v.project(camera);
+  if (v.z > 1) return;
+  const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+
+  const el = document.createElement('div');
+  el.className = 'absolute font-bold text-sm tracking-wide pointer-events-none select-none';
+  el.style.left = `${sx}px`;
+  el.style.top = `${sy}px`;
+  el.style.transform = 'translate(-50%, -50%) scale(0.75)';
+  el.style.color = colorHex;
+  el.style.textShadow = '0 2px 10px rgba(0,0,0,0.95)';
+  el.style.transition = 'all 0.78s cubic-bezier(0.16, 1, 0.3, 1)';
+  el.textContent = text;
+  document.getElementById('float-layer').appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.style.top = `${sy - 48}px`;
+    el.style.transform = 'translate(-50%, -50%) scale(1.08)';
+    el.style.opacity = '0';
+  });
+  setTimeout(() => el.remove(), 800);
+}
+
+async function executePlayerStep(dx, dz) {
+  if (isBusy) return;
+  if (!world.hero.alive) {
+    setBanner('勇者已倒下 · 点击底部「时光回溯」逆转时空');
+    return;
+  }
+
+  const nx = world.hero.gx + dx;
+  const nz = world.hero.gz + dz;
+  if (nx < 0 || nx >= GRID || nz < 0 || nz >= GRID) return;
+  if (LAYOUT[nz][nx] === 'W') return;
+
+  isBusy = true;
+  updateReachableStepMarkers();
+
+  world.turn++;
+  world.hero.facing = Math.atan2(dx, dz);
+  gsap.to(heroRig.root.rotation, { y: world.hero.facing, duration: 0.14 });
+
+  // Combat vs Move
+  if (world.boss.alive && world.boss.gx === nx && world.boss.gz === nz) {
+    await animateHeroAttack(world.boss, activeBossRig, true);
+  } else if (world.minion.alive && world.minion.gx === nx && world.minion.gz === nz) {
+    await animateHeroAttack(world.minion, minionRig, false);
+  } else {
+    // Smooth Skeletal Run to Tile
+    world.hero.gx = nx;
+    world.hero.gz = nz;
+    heroRig.fadeTo('Running_A', 0.1, true);
+    sfx.step();
+    await gsap.to(heroRig.root.position, {
+      x: gridToWorld(nx),
+      z: gridToWorld(nz),
+      duration: 0.28,
+      ease: 'power2.out'
+    });
+    heroRig.fadeTo(heroRig.defaultIdle, 0.16, true);
+    revealFog(world, nx, nz, true);
+
+    // Tile Props Interaction
+    const code = LAYOUT[nz][nx];
+    if (code === 'C' && !world.chestOpened) {
+      world.chestOpened = true;
+      world.hero.atk += 6;
+      lastPattern = 'composite';
+      heroRig.fadeTo('Interact', 0.12, false);
+      sfx.magicChime([587.33, 739.99, 880, 1174.66]);
+      if (chestLidNode) gsap.to(chestLidNode.rotation, { x: -1.75, duration: 0.7, ease: 'back.out(1.7)' });
+      if (chestCoinsMesh) chestCoinsMesh.visible = true;
+      vfx.spawnLightPillar(heroRig.root.position, 0xfacc15, gsap);
+      vfx.burstSparks(heroRig.root.position.clone().setY(0.7), 0xfacc15, 34, 4.8);
+      spawn3DFloatingNumber(heroRig.root.position, '传奇圣物箱 · 攻击 +6', '#fde047');
+      setBanner('开启组合宝箱 · 武器基础攻击永久 +6');
+      await sleep(360);
+    } else if (code === 'F' && !world.fountainUsed) {
+      world.fountainUsed = true;
+      world.hero.hp = Math.min(world.hero.maxHp, world.hero.hp + 45);
+      sfx.magicChime([523.25, 659.25, 783.99, 1046.5]);
+      if (shrinePotionGroup) shrinePotionGroup.visible = false;
+      if (shrineRune) shrineRune.visible = false;
+      vfx.spawnLightPillar(heroRig.root.position, 0x10b981, gsap);
+      spawn3DFloatingNumber(heroRig.root.position, '+45 圣泉治愈', '#34d399');
+      setBanner('饮用翡翠圣泉 · 恢复 45 点生命');
+      await sleep(260);
+    } else if (code === 'H') {
+      world.hero.hp = Math.max(1, world.hero.hp - 8);
+      heroRig.fadeTo('Hit_A', 0.08, false);
+      shakeCamera(0.22);
+      vfx.burstSparks(heroRig.root.position.clone().setY(0.3), biome === 'ice' ? 0x38bdf8 : 0xff5a14, 18, 3.4);
+      spawn3DFloatingNumber(heroRig.root.position, '-8 地形陷阱', '#fb923c');
+      await sleep(220);
+    }
+  }
+
+  syncSceneFromState(false);
+
+  // Enemy AI Turn
+  await runEnemyPhase();
+
+  // Save Memento Snapshot (Chapter 18)
+  mementos.push(JSON.parse(JSON.stringify(world)));
+  isBusy = false;
+  syncSceneFromState(false);
+}
+
+async function animateHeroAttack(targetData, targetRig, isBoss) {
+  lastPattern = 'decorator';
+
+  let dmg = world.hero.atk;
+  let isCrit = false;
+  let ignoreArmor = false;
+  let clip = '1H_Melee_Attack_Slice_Diagonal';
+
+  if (stance === 'crit') {
+    isCrit = ((world.turn + targetData.hp) % 2 === 0);
+    if (isCrit) dmg = Math.round(dmg * 1.65);
+    clip = isCrit ? '1H_Melee_Attack_Chop' : '1H_Melee_Attack_Slice_Diagonal';
+  } else if (stance === 'pierce') {
+    ignoreArmor = true;
+    dmg += 5;
+    clip = '2H_Melee_Attack_Spin';
+  } else {
+    dmg += 8;
+    clip = 'Dualwield_Melee_Attack_Slice';
+  }
+
+  let shieldBonus = 0;
+  if (enchants.fire) dmg += 10;
+  if (enchants.thunder) { dmg += 8; shieldBonus = 12; }
+
+  heroRig.fadeTo(clip, 0.08, false);
+  await sleep(170);
+
+  const slashHex = enchants.fire ? 0xff5a14 : enchants.thunder ? 0x38bdf8 : enchants.vamp ? 0xf43f5e : 0xe2e8f0;
+  vfx.spawnSlashArc(heroRig.root.position, world.hero.facing, slashHex, gsap);
+  sfx.slash(isCrit, stance === 'pierce');
+
+  // Chain of Responsibility: Shield -> Armor -> HP
+  let rem = dmg;
+  const tPos = targetRig.root.position.clone();
+  if (targetData.shield > 0) {
+    const eff = rem + shieldBonus;
+    const absorbed = Math.min(targetData.shield, eff);
+    targetData.shield -= absorbed;
+    rem = Math.max(0, eff - absorbed);
+    vfx.burstSparks(tPos.clone().setY(1.1), 0x38bdf8, 24, 4.6);
+    spawn3DFloatingNumber(tPos.clone().setY(0.45), `碎盾 -${absorbed}`, '#38bdf8');
+  }
+  if (rem > 0 && targetData.armor > 0 && !ignoreArmor) {
+    rem = Math.max(1, rem - targetData.armor);
+  }
+  targetData.hp = Math.max(0, targetData.hp - rem);
+
+  shakeCamera(isCrit ? 0.36 : 0.22);
+  vfx.burstSparks(tPos.clone().setY(1.0), slashHex, 30, 4.8);
+  spawn3DFloatingNumber(tPos, `${isCrit ? '暴击 ' : ''}-${rem}`, isCrit ? '#fde047' : '#fb7185');
+
+  if (enchants.vamp && rem > 0) {
+    const heal = Math.max(3, Math.round(rem * 0.28));
+    world.hero.hp = Math.min(world.hero.maxHp, world.hero.hp + heal);
+    vfx.spawnShockwaveRing(heroRig.root.position, 0xf43f5e, 1.3, gsap);
+    spawn3DFloatingNumber(heroRig.root.position, `鲜血汲取 +${heal}`, '#4ade80');
+  }
+
+  if (targetData.hp <= 0) {
+    targetData.alive = false;
+    targetRig.fadeTo('Death_C_Skeletons', 0.12, false);
+    vfx.spawnShockwaveRing(tPos, 0xfacc15, 2.2, gsap);
+    vfx.burstSparks(tPos.clone().setY(0.9), 0xfacc15, 42, 5.5);
+    setBanner(isBoss ? '讨伐成功！地下城领主已陨落' : '击溃巡逻骷髅兵');
+    await sleep(480);
+  } else {
+    targetRig.fadeTo('Hit_A', 0.08, false);
+    setBanner(`命中目标 · 造成 ${rem} 点伤害`);
+    await sleep(320);
+  }
+}
+
+async function runEnemyPhase() {
+  // 1) Skeleton Minion
+  const m = world.minion;
+  if (m.alive && world.explored[m.gz][m.gx]) {
+    const dist = Math.abs(m.gx - world.hero.gx) + Math.abs(m.gz - world.hero.gz);
+    const face = Math.atan2(world.hero.gx - m.gx, world.hero.gz - m.gz);
+    gsap.to(minionRig.root.rotation, { y: face, duration: 0.15 });
+
+    if (dist === 1) {
+      minionRig.fadeTo('1H_Melee_Attack_Chop', 0.1, false);
+      await sleep(200);
+      sfx.slash(false, false);
+      world.hero.hp = Math.max(0, world.hero.hp - m.atk);
+      heroRig.fadeTo('Hit_A', 0.08, false);
+      shakeCamera(0.18);
+      vfx.burstSparks(heroRig.root.position.clone().setY(0.9), 0xf87171, 16, 3.6);
+      spawn3DFloatingNumber(heroRig.root.position, `-${m.atk}`, '#f87171');
+      await sleep(240);
+    } else if (dist <= 3) {
+      const moved = stepUnitGrid(m);
+      if (moved) {
+        minionRig.fadeTo('Walking_D_Skeletons', 0.1, true);
+        await gsap.to(minionRig.root.position, {
+          x: gridToWorld(m.gx),
+          z: gridToWorld(m.gz),
+          duration: 0.28,
+          ease: 'power1.inOut'
+        });
+        minionRig.fadeTo('Idle_Combat', 0.15, true);
+      }
+    }
+  }
+
+  // 2) Boss AI DSL Interpreter Execution (Chapter 27)
+  const b = world.boss;
+  if (b.alive && world.explored[b.gz][b.gx]) {
+    const hpPct = (b.hp / b.maxHp) * 100;
+    const action = hpPct < bossAST.hpLt ? bossAST.action : bossAST.elseAction;
+    const dist = Math.abs(b.gx - world.hero.gx) + Math.abs(b.gz - world.hero.gz);
+    b.facing = Math.atan2(world.hero.gx - b.gx, world.hero.gz - b.gz);
+    gsap.to(activeBossRig.root.rotation, { y: b.facing, duration: 0.16 });
+
+    if (action === 'CAST HEAL' && b.mp >= 15) {
+      b.mp -= 15;
+      b.hp = Math.min(b.maxHp, b.hp + 32);
+      lastPattern = 'interpreter';
+      activeBossRig.fadeTo('Spellcast_Raise', 0.12, false);
+      sfx.magicChime([440, 554.37, 659.25, 880]);
+      vfx.spawnLightPillar(activeBossRig.root.position, 0x10b981, gsap);
+      spawn3DFloatingNumber(activeBossRig.root.position, '巫术治愈 +32', '#34d399');
+      setBanner('Boss AI 脚本触发：残血吟唱治疗术');
+      await sleep(420);
+    } else if (action === 'CAST BERSERK' && !b.berserk) {
+      b.berserk = true;
+      b.atk = 34;
+      b.armor = 0;
+      lastPattern = 'interpreter';
+      activeBossRig.fadeTo('Taunt', 0.12, false);
+      sfx.slash(true, true);
+      vfx.spawnLightPillar(activeBossRig.root.position, 0xf43f5e, gsap);
+      spawn3DFloatingNumber(activeBossRig.root.position, '狂暴觉醒 · 攻击暴涨!', '#fb7185');
+      setBanner('Boss AI 脚本触发：进入狂暴状态');
+      await sleep(420);
+    } else if (action === 'CAST SHIELD' && b.mp >= 10) {
+      b.mp -= 10;
+      b.shield += 26;
+      lastPattern = 'interpreter';
+      activeBossRig.fadeTo('Spellcast_Raise', 0.12, false);
+      sfx.magicChime([392, 523.25, 659.25, 783.99]);
+      vfx.spawnLightPillar(activeBossRig.root.position, 0x38bdf8, gsap);
+      spawn3DFloatingNumber(activeBossRig.root.position, '奥术晶盾 +26', '#38bdf8');
+      setBanner('Boss AI 脚本触发：重塑奥术护盾');
+      await sleep(420);
+    } else {
+      if (dist <= 1) {
+        activeBossRig.fadeTo('1H_Melee_Attack_Jump_Chop', 0.1, false);
+        await sleep(260);
+        sfx.slash(true, true);
+        world.hero.hp = Math.max(0, world.hero.hp - b.atk);
+        heroRig.fadeTo(world.hero.hp <= 0 ? 'Death_A' : 'Hit_A', 0.08, false);
+        shakeCamera(0.32);
+        vfx.spawnSlashArc(activeBossRig.root.position, b.facing, biome === 'ice' ? 0x38bdf8 : 0xff451a, gsap);
+        vfx.burstSparks(heroRig.root.position.clone().setY(1.0), 0xef4444, 26, 4.5);
+        spawn3DFloatingNumber(heroRig.root.position, `-${b.atk}`, '#ef4444');
+        await sleep(340);
+      } else if (dist <= 4) {
+        const moved = stepUnitGrid(b);
+        if (moved) {
+          activeBossRig.fadeTo('Walking_A', 0.12, true);
+          await gsap.to(activeBossRig.root.position, {
+            x: gridToWorld(b.gx),
+            z: gridToWorld(b.gz),
+            duration: 0.3,
+            ease: 'power1.inOut'
+          });
+          [bossIceRig, bossLavaRig].forEach((br) => {
+            br.root.position.copy(activeBossRig.root.position);
+          });
+          activeBossRig.fadeTo('Idle_Combat', 0.15, true);
+        }
+      }
+    }
+  }
+
+  if (world.hero.hp <= 0 && world.hero.alive) {
+    world.hero.alive = false;
+    heroRig.fadeTo('Death_A', 0.1, false);
+    setBanner('勇者力竭倒下 · 点击底部「时光回溯」发动备忘录模式');
+  }
+}
+
+function stepUnitGrid(u) {
+  const dirs = [
+    [Math.sign(world.hero.gx - u.gx), 0],
+    [0, Math.sign(world.hero.gz - u.gz)]
+  ];
+  for (const [dx, dz] of dirs) {
+    if (!dx && !dz) continue;
+    const nx = u.gx + dx, nz = u.gz + dz;
+    if (LAYOUT[nz][nx] === 'W') continue;
+    if (nx === world.hero.gx && nz === world.hero.gz) continue;
+    if (world.boss.alive && u !== world.boss && nx === world.boss.gx && nz === world.boss.gz) continue;
+    if (world.minion.alive && u !== world.minion && nx === world.minion.gx && nz === world.minion.gz) continue;
+    u.gx = nx;
+    u.gz = nz;
+    return true;
+  }
+  return false;
+}
+
+// ============================================================================
+// 7. HUD BINDINGS, RAYCAST PICKING & RENDER LOOP
+// ============================================================================
+function setBanner(txt) {
+  const el = document.getElementById('toast-banner');
+  if (el) el.textContent = txt;
+}
+
+function syncHUD() {
+  const hPct = (world.hero.hp / world.hero.maxHp) * 100;
+  document.getElementById('hud-hero-hp').textContent = `${world.hero.hp} / ${world.hero.maxHp}`;
+  document.getElementById('bar-hero-hp').style.width = `${hPct}%`;
+  setTimeout(() => {
+    document.getElementById('bar-hero-trail').style.width = `${hPct}%`;
+  }, 180);
+
+  const bName = biome === 'ice' ? '霜语巫妖·领主' : '熔核战狂·领主';
+  document.getElementById('hud-boss-name').textContent = !world.boss.alive
+    ? `${bName} (已讨伐)`
+    : (world.boss.berserk ? `${bName} [狂暴]` : bName);
+  document.getElementById('hud-boss-hp').textContent = `${world.boss.hp}${world.boss.shield > 0 ? ` + ${world.boss.shield}盾` : ''}`;
+  const tot = world.boss.maxHp + world.boss.shield;
+  document.getElementById('bar-boss-hp').style.width = `${(world.boss.hp / tot) * 100}%`;
+  document.getElementById('bar-boss-shield').style.width = `${(world.boss.shield / tot) * 100}%`;
+
+  // Biome Toggle Pills
+  document.getElementById('btn-ice').className = biome === 'ice'
+    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-400 text-slate-950 shadow transition'
+    : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition';
+  document.getElementById('btn-lava').className = biome === 'lava'
+    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white shadow transition'
+    : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition';
+
+  // Stance Slots
+  ['crit', 'pierce', 'arcane'].forEach((k) => {
+    const btn = document.getElementById(`st-${k}`);
+    btn.dataset.active = stance === k ? 'true' : 'false';
+  });
+
+  // Enchantment Slots
+  ['fire', 'thunder', 'vamp'].forEach((k) => {
+    const btn = document.getElementById(`enc-${k}`);
+    btn.dataset.active = enchants[k] ? 'true' : 'false';
+  });
+
+  document.getElementById('btn-rewind').disabled = mementos.length <= 1 || isBusy;
+  document.getElementById('turn-pill').textContent = `T${world.turn}`;
+  renderCodeDrawer();
+}
+
+function renderCodeDrawer() {
+  const titleEl = document.getElementById('xray-title');
+  const preEl = document.getElementById('xray-pre');
+  if (!titleEl || !preEl) return;
+
+  const stratCls = stance === 'crit' ? 'SwordShieldCritStrategy' : stance === 'pierce' ? 'GreatswordPierceStrategy' : 'DualArcaneStrategy';
+  if (lastPattern === 'memento') {
+    titleEl.textContent = '第18章 备忘录模式 · 时光回溯快照栈';
+    preEl.textContent = codeLang === 'kotlin'
+      ? `class HistoryCaretaker {\n  private val snapshots = ArrayDeque<DungeonMemento>()\n  fun save(w: DungeonWorld) = snapshots.addLast(w.snapshot())\n  fun rewind(w: DungeonWorld) = w.restore(snapshots.removeLast())\n} // 已精确还原至 Turn ${world.turn}`
+      : `public final class HistoryCaretaker {\n  private final Deque<DungeonMemento> stack = new ArrayDeque<>();\n  public void save(DungeonWorld w) { stack.push(w.snapshot()); }\n  public void rewind(DungeonWorld w) { w.restore(stack.pop()); }\n} // 已精确还原至 Turn ${world.turn}`;
+  } else if (lastPattern === 'factory') {
+    const fac = biome === 'ice' ? 'IceCitadelBiomeFactory' : 'InfernalForgeBiomeFactory';
+    titleEl.textContent = '第15章 抽象工厂模式 · 3D 生态产品族';
+    preEl.textContent = codeLang === 'kotlin'
+      ? `val biomeFactory: DungeonBiomeFactory = ${fac}()\nstage.spawnOverlord(biomeFactory.createBoss())\nstage.applyAtmosphere(biomeFactory.createLighting())`
+      : `DungeonBiomeFactory factory = new ${fac}();\nstage.spawnOverlord(factory.createBoss());\nstage.applyAtmosphere(factory.createLighting());`;
+  } else if (lastPattern === 'interpreter') {
+    titleEl.textContent = '第27章 解释器模式 · Boss AI 战术 AST';
+    preEl.textContent = codeLang === 'kotlin'
+      ? `val ast: AiNode = BossDslParser.parse(\n  "${bossAST.raw}"\n)\nval cmd = ast.interpret(boss.combatContext)`
+      : `AiNode ast = BossDslParser.parse(\n  "${bossAST.raw}"\n);\nAiCommand cmd = ast.interpret(boss.combatContext());`;
+  } else {
+    titleEl.textContent = '第2/6章 策略 + 装饰模式 · 动态附魔链';
+    if (codeLang === 'kotlin') {
+      let s = `var weapon: Weapon = ${stratCls}()`;
+      if (enchants.fire) s += `\nweapon = FlameBladeDecorator(weapon, +10)`;
+      if (enchants.thunder) s += `\nweapon = ThunderBreakerDecorator(weapon, +8)`;
+      if (enchants.vamp) s += `\nweapon = CrimsonLeechDecorator(weapon, 0.28)`;
+      preEl.textContent = s + `\nweapon.executeStrike(target)`;
+    } else {
+      let s = `Weapon weapon = new ${stratCls}();`;
+      if (enchants.fire) s += `\nweapon = new FlameBladeDecorator(weapon, 10);`;
+      if (enchants.thunder) s += `\nweapon = new ThunderBreakerDecorator(weapon, 8);`;
+      if (enchants.vamp) s += `\nweapon = new CrimsonLeechDecorator(weapon, 0.28);`;
+      preEl.textContent = s + `\nweapon.executeStrike(target);`;
+    }
+  }
+}
+
+// Expose Clean UI Actions
+window.uiActions = {
+  setBiome(b) {
+    if (isBusy || biome === b) return;
+    biome = b;
+    lastPattern = 'factory';
+    sfx.magicChime(b === 'ice' ? [523, 659, 987] : [220, 277, 329]);
+    vfx.spawnShockwaveRing(new THREE.Vector3(0, 0.1, 0), b === 'ice' ? 0x38bdf8 : 0xff5a14, 7.5, gsap);
+    setBanner(b === 'ice' ? '已切换至极寒冰窟生态族 (霜语巫妖领主)' : '已切换至熔岩地狱生态族 (熔核战狂领主)');
+    syncSceneFromState(true);
+  },
+  setStance(s) {
+    if (isBusy) return;
+    stance = s;
+    lastPattern = 'decorator';
+    sfx.slash(false, s === 'pierce');
+    syncSceneFromState(false);
+    heroRig.fadeTo(heroRig.defaultIdle, 0.18, true);
+  },
+  toggleEnchant(k) {
+    enchants[k] = !enchants[k];
+    lastPattern = 'decorator';
+    const col = k === 'fire' ? 0xff5a14 : k === 'thunder' ? 0x38bdf8 : 0xf43f5e;
+    if (enchants[k]) {
+      sfx.magicChime([523.25, 783.99]);
+      vfx.spawnShockwaveRing(heroRig.root.position, col, 1.35, gsap);
+    }
+    syncSceneFromState(false);
+  },
+  rewindTurn() {
+    if (isBusy || mementos.length <= 1) return;
+    mementos.pop();
+    world = JSON.parse(JSON.stringify(mementos[mementos.length - 1]));
+    lastPattern = 'memento';
+    sfx.rewind();
+    syncSceneFromState(true);
+    vfx.spawnLightPillar(heroRig.root.position, 0xa855f7, gsap);
+    spawn3DFloatingNumber(heroRig.root.position, `时光回溯 T${world.turn}`, '#d8b4fe');
+    setBanner(`备忘录模式已将世界精确还原至 Turn ${world.turn}`);
+  },
+  resetWorld() {
+    if (isBusy) return;
+    world = createInitialWorld();
+    mementos = [JSON.parse(JSON.stringify(world))];
+    syncSceneFromState(true);
+    setBanner('地牢已重置 · 点击相邻发光石砖或按 WASD 行动');
+  },
+  toggleMute() {
+    const muted = sfx.toggleMute();
+    document.getElementById('mute-label').textContent = muted ? '静音' : '音效';
+  },
+  toggleDrawer() {
+    document.getElementById('code-drawer').classList.toggle('hidden');
+    renderCodeDrawer();
+  },
+  switchLang(l) {
+    codeLang = l;
+    document.getElementById('btn-kt').className = l === 'kotlin'
+      ? 'px-2 py-0.5 rounded text-xs font-semibold bg-amber-400 text-slate-950'
+      : 'px-2 py-0.5 rounded text-xs font-semibold text-slate-400';
+    document.getElementById('btn-jv').className = l === 'java'
+      ? 'px-2 py-0.5 rounded text-xs font-semibold bg-amber-400 text-slate-950'
+      : 'px-2 py-0.5 rounded text-xs font-semibold text-slate-400';
+    renderCodeDrawer();
+  },
+  toggleAiPopover() {
+    document.getElementById('ai-popover').classList.toggle('hidden');
+  },
+  parseDSL() {
+    const raw = document.getElementById('dsl-input').value.trim().toUpperCase();
+    const m = raw.match(/^IF\s+HP\s*<\s*(\d+)\s+THEN\s+(CAST\s+HEAL|CAST\s+BERSERK|CAST\s+SHIELD|ATTACK)\s+ELSE\s+(ATTACK|CAST\s+HEAL|CAST\s+BERSERK|CAST\s+SHIELD)$/);
+    const badge = document.getElementById('dsl-badge');
+    if (m) {
+      bossAST = { hpLt: parseInt(m[1], 10), action: m[2], elseAction: m[3], raw };
+      badge.textContent = 'AST OK';
+      badge.className = 'text-emerald-400 font-mono';
+      document.getElementById('ai-mode-label').textContent = `HP<${bossAST.hpLt}%`;
+      lastPattern = 'interpreter';
+      renderCodeDrawer();
+    } else {
+      badge.textContent = '语法待修';
+      badge.className = 'text-amber-400 font-mono';
+    }
+  },
+  applyPreset(txt, label) {
+    document.getElementById('dsl-input').value = txt;
+    this.parseDSL();
+    document.getElementById('ai-mode-label').textContent = label;
+    document.getElementById('ai-popover').classList.add('hidden');
+    setBanner(`Boss AI 已热更新：${txt}`);
+  }
+};
+
+// Raycast Picking on y=0 Floor Plane
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitVec = new THREE.Vector3();
+let downPos = { x: 0, y: 0 };
+
+function pickGridCell(clientX, clientY) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  if (!raycaster.ray.intersectPlane(floorPlane, hitVec)) return null;
+  const gx = Math.floor((hitVec.x + 8.0) / TILE);
+  const gz = Math.floor((hitVec.z + 8.0) / TILE);
+  if (gx < 0 || gx >= GRID || gz < 0 || gz >= GRID) return null;
+  return { gx, gz };
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downPos.x = e.clientX;
+  downPos.y = e.clientY;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!world || !hoverRune) return;
+  const cell = pickGridCell(e.clientX, e.clientY);
+  if (cell && world.explored[cell.gz][cell.gx] && LAYOUT[cell.gz][cell.gx] !== 'W') {
+    hoverRune.position.set(gridToWorld(cell.gx), 0.08, gridToWorld(cell.gz));
+    const dist = Math.abs(cell.gx - world.hero.gx) + Math.abs(cell.gz - world.hero.gz);
+    hoverRune.material.color.setHex(dist === 1 ? 0xfacc15 : 0x38bdf8).multiplyScalar(1.8);
+    hoverRune.visible = true;
+  } else {
+    hoverRune.visible = false;
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!world || isBusy) return;
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 7) return;
+  const cell = pickGridCell(e.clientX, e.clientY);
+  if (!cell) return;
+  const dx = cell.gx - world.hero.gx;
+  const dz = cell.gz - world.hero.gz;
+  if (Math.abs(dx) + Math.abs(dz) === 1) {
+    executePlayerStep(dx, dz);
+  } else if (Math.abs(dx) + Math.abs(dz) > 1) {
+    if (Math.abs(dx) >= Math.abs(dz)) executePlayerStep(Math.sign(dx), 0);
+    else executePlayerStep(0, Math.sign(dz));
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (!world || isBusy) return;
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  // Camera-relative WASD stepping
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  camDir.y = 0;
+  camDir.normalize();
+  const rightDir = new THREE.Vector3(-camDir.z, 0, camDir.x);
+
+  let move = null;
+  if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') move = camDir;
+  else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') move = camDir.clone().negate();
+  else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') move = rightDir.clone().negate();
+  else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') move = rightDir;
+  if (!move) return;
+
+  e.preventDefault();
+  if (Math.abs(move.x) >= Math.abs(move.z)) executePlayerStep(Math.sign(move.x), 0);
+  else executePlayerStep(0, Math.sign(move.z));
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================================
+// 8. MAIN ANIMATION LOOP
+// ============================================================================
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const elapsed = clock.elapsedTime;
+
+  controls.update();
+
+  if (heroRig) {
+    heroRig.update(dt);
+    if (heroVampRing.visible) heroVampRing.rotation.y = elapsed * 1.6;
+
+    // Live Crackling 3D Lightning Arcs around Knight's Sword
+    if (lightningLine.visible) {
+      const pts = lightningLine.geometry.attributes.position.array;
+      for (let i = 0; i < 8; i++) {
+        const frac = i / 7;
+        pts[i * 3] = 0.42 + (Math.random() - 0.5) * 0.22;
+        pts[i * 3 + 1] = 0.55 + frac * 1.15 + (Math.random() - 0.5) * 0.12;
+        pts[i * 3 + 2] = 0.42 + (Math.random() - 0.5) * 0.22;
+      }
+      lightningLine.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // Occasional Fire Sparks rising from Knight's Flaming Sword
+    if (enchants.fire && world?.hero.alive && Math.random() < 0.35) {
+      const sp = heroRig.root.position.clone();
+      sp.y += 1.05;
+      vfx.burstSparks(sp, 0xff6b1a, 1, 1.3);
+    }
+  }
+
+  if (minionRig) minionRig.update(dt);
+  if (bossIceRig) bossIceRig.update(dt);
+  if (bossLavaRig) bossLavaRig.update(dt);
+
+  // Orbiting Boss Arcane Shield Crystals
+  if (bossShieldGroup.visible && activeBossRig) {
+    bossShieldGroup.position.copy(activeBossRig.root.position);
+    bossShieldGroup.children.forEach((c, idx) => {
+      const a = elapsed * 2.1 + idx * (Math.PI / 2);
+      c.position.set(Math.cos(a) * 1.15, 1.15 + Math.sin(elapsed * 3.2 + idx) * 0.14, Math.sin(a) * 1.15);
+      c.rotation.y = -a;
+      c.rotation.x = elapsed * 2;
+    });
+  }
+
+  // Shrine Levitating Potion & Rune
+  if (shrinePotionGroup && shrinePotionGroup.visible) {
+    shrinePotionGroup.position.y = 0.52 + Math.sin(elapsed * 2.8) * 0.10;
+    shrinePotionGroup.rotation.y = elapsed * 1.5;
+  }
+  if (shrineRune && shrineRune.visible) shrineRune.rotation.y = -elapsed * 1.1;
+  if (hoverRune && hoverRune.visible) hoverRune.rotation.y = elapsed * 1.4;
+
+  // Flickering Wall Torch Flames & Lights
+  torchLights.forEach((tl) => {
+    const f = 1.0 + Math.sin(elapsed * 11 + tl.seed) * 0.16 + Math.cos(elapsed * 17 + tl.seed) * 0.08;
+    tl.light.intensity = 5.2 * f;
+    tl.flame.scale.set(0.9 + f * 0.12, 0.85 + f * 0.35, 0.9 + f * 0.12);
+    tl.flame.position.y = tl.baseY + (f - 1) * 0.08;
+  });
+
+  vfx.update(dt, elapsed, biome);
+  composer.render();
+}
+
+// Boot Sequence
+(async function boot() {
+  await loadAllAssets();
+  buildTabletopDiorama();
+  buildCharacters();
+  world = createInitialWorld();
+  mementos = [JSON.parse(JSON.stringify(world))];
+  syncSceneFromState(true);
+
+  const curtain = document.getElementById('loading-curtain');
+  if (curtain) {
+    gsap.to(curtain, {
+      opacity: 0,
+      duration: 0.65,
+      ease: 'power2.out',
+      onComplete: () => curtain.remove()
+    });
+  }
+  animate();
+})();

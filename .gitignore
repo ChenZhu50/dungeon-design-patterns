@@ -1,0 +1,31 @@
+# Gradle & Kotlin / JVM
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+*.class
+*.jar
+!**/gradle-wrapper.jar
+hs_err_pid*
+replay_pid*
+local.properties
+
+# IDEs & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*~
+
+# Node / Frontend Tooling
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# OS Metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

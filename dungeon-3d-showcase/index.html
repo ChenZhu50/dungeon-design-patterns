@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DungeonCraft 3D — Three.js + KayKit GLB Tactical RPG Showcase</title>
+
+  <!-- Fonts & External UI / Animation Packages -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.379.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Three.js v0.164.1 ESM Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      width: 100%;
+      height: 100%;
+      background: #060a12;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    .font-fantasy {
+      font-family: 'Cinzel', 'Noto Serif SC', serif;
+    }
+    .font-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .rpg-panel {
+      background: linear-gradient(165deg, rgba(15, 21, 34, 0.86), rgba(8, 11, 19, 0.92));
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(14px);
+    }
+    .skill-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 0.7rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.18s ease;
+    }
+    .skill-slot:hover {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.09);
+      transform: translateY(-1px);
+    }
+    .skill-slot[data-active="true"] {
+      color: #fef3c7;
+      background: linear-gradient(135deg, rgba(180, 128, 38, 0.34), rgba(113, 63, 18, 0.48));
+      border-color: rgba(250, 204, 21, 0.65);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+    }
+    .enchant-fire[data-active="true"] {
+      color: #ffedd5;
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.42), rgba(154, 52, 18, 0.52));
+      border-color: rgba(251, 146, 60, 0.75);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.36);
+    }
+    .enchant-thunder[data-active="true"] {
+      color: #e0f2fe;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.40), rgba(3, 105, 161, 0.52));
+      border-color: rgba(56, 189, 248, 0.8);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.38);
+    }
+    .enchant-vamp[data-active="true"] {
+      color: #ffe4e6;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.42), rgba(136, 19, 55, 0.52));
+      border-color: rgba(251, 113, 133, 0.78);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.36);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Curtain while GLB Rigged Assets Stream In -->
+  <div id="loading-curtain" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4" style="background: radial-gradient(circle at center, #101829 0%, #05080f 100%);">
+    <div class="font-fantasy text-2xl tracking-widest text-amber-200">DUNGEONCRAFT</div>
+    <div class="text-xs text-slate-400 tracking-wider">正在加载 KayKit 3D 骨骼模型与次世代辉光管线...</div>
+    <div class="w-64 h-1.5 rounded-full bg-slate-800 overflow-hidden border border-amber-400/20">
+      <div id="load-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150" style="width: 8%;"></div>
+    </div>
+    <div id="load-pct" class="font-code text-xs text-amber-300/80">0%</div>
+  </div>
+
+  <!-- Fullscreen Three.js 3D Viewport -->
+  <div id="viewport" class="fixed inset-0"></div>
+
+  <!-- Floating Combat Numbers Overlay -->
+  <div id="float-layer" class="pointer-events-none fixed inset-0 overflow-hidden z-10"></div>
+
+  <!-- TOP HUD BAR -->
+  <div class="pointer-events-none fixed top-4 left-4 right-4 z-20 flex flex-wrap items-start justify-between gap-3">
+
+    <!-- Character & Boss Status Frames -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-3">
+      <!-- Paladin Frame -->
+      <div class="rpg-panel rounded-xl px-3.5 py-2.5 min-w-[205px]">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span class="font-fantasy text-xs font-bold tracking-wider text-amber-100">圣殿骑士</span>
+          </div>
+          <span id="hud-hero-hp" class="font-code text-xs text-emerald-400">120 / 120</span>
+        </div>
+        <div class="relative w-full h-2 rounded-full bg-slate-900/90 overflow-hidden border border-white/10">
+          <div id="bar-hero-trail" class="absolute inset-y-0 left-0 bg-amber-200/75 transition-all duration-500" style="width: 100%;"></div>
+          <div id="bar-hero-hp" class="relative h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-200" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Overlord Boss Frame -->
+      <div class="rpg-panel rounded-xl px-3.5 py-2.5 min-w-[225px]">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="crown" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span id="hud-boss-name" class="font-fantasy text-xs font-bold tracking-wider text-rose-200">霜语巫妖·领主</span>
+          </div>
+          <span id="hud-boss-hp" class="font-code text-xs text-rose-400">165 + 25盾</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-900/90 overflow-hidden flex border border-white/10">
+          <div id="bar-boss-hp" class="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-all duration-300" style="width: 86%;"></div>
+          <div id="bar-boss-shield" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-300" style="width: 14%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Subtle Action Banner -->
+    <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 text-xs font-medium tracking-wide text-amber-100/90">
+      鼠标左键拖拽旋转 3D 沙盘 · 滚轮缩放 · 点击相邻发光石砖或按 WASD 移动挥剑
+    </div>
+
+    <!-- Right Controls: Biome + Audio + Reset + Code Drawer -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <div class="rpg-panel rounded-xl p-1 inline-flex items-center gap-1">
+        <button id="btn-ice" onclick="uiActions.setBiome('ice')" class="px-3 py-1.5 rounded-lg text-xs font-semibold">极寒冰窟</button>
+        <button id="btn-lava" onclick="uiActions.setBiome('lava')" class="px-3 py-1.5 rounded-lg text-xs font-medium">熔岩地狱</button>
+      </div>
+
+      <button onclick="uiActions.toggleMute()" class="rpg-panel rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:text-amber-200 flex items-center gap-1.5 transition">
+        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-amber-300"></i>
+        <span id="mute-label">音效</span>
+      </button>
+
+      <button onclick="uiActions.resetWorld()" class="rpg-panel rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:text-amber-200 flex items-center gap-1.5 transition">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-300"></i>
+        <span>重置</span>
+      </button>
+
+      <button onclick="uiActions.toggleDrawer()" class="rpg-panel rounded-xl px-3 py-2 text-xs font-code font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 transition">
+        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+        <span>内核代码</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTTOM TACTICAL HOTBAR -->
+  <div class="pointer-events-none fixed bottom-4 left-4 right-4 z-20 flex justify-center">
+    <div class="pointer-events-auto rpg-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-2.5">
+
+      <!-- Weapon Stances (Strategy Pattern — Actually swaps Knight's 3D Weapons & Animations!) -->
+      <div class="flex items-center gap-1.5 pr-2.5 border-r border-amber-200/15">
+        <button id="st-crit" data-active="true" onclick="uiActions.setStance('crit')" class="skill-slot">
+          <i data-lucide="sword" class="w-3.5 h-3.5"></i>
+          <span>剑盾暴击</span>
+        </button>
+        <button id="st-pierce" data-active="false" onclick="uiActions.setStance('pierce')" class="skill-slot">
+          <i data-lucide="axe" class="w-3.5 h-3.5"></i>
+          <span>双手破甲</span>
+        </button>
+        <button id="st-arcane" data-active="false" onclick="uiActions.setStance('arcane')" class="skill-slot">
+          <i data-lucide="swords" class="w-3.5 h-3.5"></i>
+          <span>双持魔刃</span>
+        </button>
+      </div>
+
+      <!-- Elemental Enchantments (Decorator Pattern — Ignites HDR Bloom on 3D Blades!) -->
+      <div class="flex items-center gap-1.5 pr-2.5 border-r border-amber-200/15">
+        <button id="enc-fire" data-active="true" onclick="uiActions.toggleEnchant('fire')" class="skill-slot enchant-fire">
+          <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+          <span>烈焰附魔</span>
+        </button>
+        <button id="enc-thunder" data-active="false" onclick="uiActions.toggleEnchant('thunder')" class="skill-slot enchant-thunder">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>雷电碎盾</span>
+        </button>
+        <button id="enc-vamp" data-active="true" onclick="uiActions.toggleEnchant('vamp')" class="skill-slot enchant-vamp">
+          <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
+          <span>鲜血汲取</span>
+        </button>
+      </div>
+
+      <!-- Time Rewind (Memento Pattern) -->
+      <div class="flex items-center gap-2 pr-2.5 border-r border-amber-200/15">
+        <button id="btn-rewind" onclick="uiActions.rewindTurn()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-35 text-white shadow-lg flex items-center gap-1.5 transition">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span>时光回溯</span>
+        </button>
+        <span id="turn-pill" class="font-code text-xs text-amber-200/70">T0</span>
+      </div>
+
+      <!-- Boss AI DSL Popover Trigger -->
+      <div class="relative">
+        <button onclick="uiActions.toggleAiPopover()" class="skill-slot">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span>Boss AI: <strong id="ai-mode-label" class="text-amber-300">残血治疗</strong></span>
+        </button>
+
+        <div id="ai-popover" class="hidden absolute bottom-12 right-0 w-80 rpg-panel rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-amber-100">实时热改 Boss AI 战术脚本</span>
+            <span id="dsl-badge" class="font-code text-emerald-400">AST OK</span>
+          </div>
+          <input id="dsl-input" type="text" oninput="uiActions.parseDSL()" value="IF HP < 45 THEN CAST HEAL ELSE ATTACK" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-code bg-black/60 border border-amber-400/25 text-amber-200 focus:outline-none" />
+          <div class="flex gap-1.5">
+            <button onclick="uiActions.applyPreset('IF HP < 45 THEN CAST HEAL ELSE ATTACK', '残血治疗')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs">残血治疗</button>
+            <button onclick="uiActions.applyPreset('IF HP < 75 THEN CAST BERSERK ELSE ATTACK', '半血狂暴')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs">半血狂暴</button>
+            <button onclick="uiActions.applyPreset('IF HP < 60 THEN CAST SHIELD ELSE ATTACK', '唤盾防守')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs">唤盾防守</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OPTIONAL CODE X-RAY DRAWER (Collapsed by default) -->
+  <div id="code-drawer" class="hidden fixed top-20 right-4 z-30 w-88 sm:w-[400px] rpg-panel rounded-2xl p-4 space-y-2.5">
+    <div class="flex items-center justify-between border-b border-amber-200/15 pb-2">
+      <span id="xray-title" class="text-xs font-bold text-amber-300">第2/6章 策略 + 装饰模式</span>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-kt" onclick="uiActions.switchLang('kotlin')" class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-400 text-slate-950">Kotlin</button>
+        <button id="btn-jv" onclick="uiActions.switchLang('java')" class="px-2 py-0.5 rounded text-xs font-semibold text-slate-400">Java 21</button>
+        <button onclick="uiActions.toggleDrawer()" class="ml-1 text-xs text-slate-400 hover:text-white">✕</button>
+      </div>
+    </div>
+    <pre id="xray-pre" class="font-code text-xs leading-relaxed text-slate-200 overflow-x-auto m-0 whitespace-pre"></pre>
+  </div>
+
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
