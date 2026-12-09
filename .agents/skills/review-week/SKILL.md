@@ -13,7 +13,7 @@ description: >-
    * 先检查默认 `java -version`；若低于 JDK 17，按 [`docs/ARCHITECTURE_SPEC.md`](../../../docs/ARCHITECTURE_SPEC.md) 自动定位本机已安装的 JDK 17+ 并在当前会话设置 `JAVA_HOME`。
    * 执行 `./gradlew test`（Windows 下 `.\gradlew.bat test`）。
    * **若测试未通过**：严禁直接替用户把 Bug 改好！按 [`AGENTS.md`](../../../AGENTS.md) 的“三级渐进提示阶梯”幽默指出失败原因与思考方向，让用户自己修绿。
-2. **Gate 4 · 点亮 3D 战棋视觉奖励（仅阶段一 Week 1~5）**：
+2. **Gate 4 · 点亮 3D 战棋视觉奖励（Week 1~5）**：
    * 当核心单测全部变绿后，先阅读 [`docs/3D_ASSET_MANIFEST.md`](../../../docs/3D_ASSET_MANIFEST.md) 与 [`docs/ARCHITECTURE_SPEC.md`](../../../docs/ARCHITECTURE_SPEC.md)。
    * **由你全自动代劳**：在 `com.dungeon.server` 胶水层接入用户新写的模式组件，并按当周教案 `Gate 4` 清单升级 `dungeon-3d-showcase/` 的 Three.js 3D 武器、生态关卡、树状背包 UI 或战斗回放特效，启动服务并在浏览器校验 0 报错后邀请用户体验自己的架构成果！
 3. **Gate 5 · 大鸟深度 Code Review 与双视角升华**：

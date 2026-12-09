@@ -18,7 +18,7 @@
 
 ---
 
-## 二、 两大阶段工程目录总布局
+## 二、 工程目录总布局
 
 ```text
 dungeon-design-patterns/
@@ -27,26 +27,18 @@ dungeon-design-patterns/
 │   ├── assets/                   # 16+ 个本地 CC0 .glb 3D 模型
 │   └── src/                      # main.js, vfx.js, sfx.js
 │
-├── dungeon-server/               # 【Week 1 开课时由 Agent 初始化】阶段一 Kotlin 游戏后端
-│   ├── gradle.properties         # 锁定 JDK 17 路径
-│   ├── build.gradle.kts          # Kotlin + Ktor + kotlinx.serialization + JUnit 5
-│   └── src/
-│       ├── main/kotlin/com/dungeon/
-│       │   ├── core/             # ⭐ 用户的纯设计模式修炼区（0 Web 框架依赖、0 3D 坐标污染！）
-│       │   └── server/           # 🤖 Agent 维护的 Ktor HTTP 胶水层与 DTO 映射器（同时托管静态前端）
-│       └── test/kotlin/com/dungeon/core/ # 🤖 Agent 投放的每周红灯验收单测
-│
-└── nebulamart-engine/            # 【Week 6 开课时由 Agent 初始化】阶段二 Kotlin 电商风控与规则中台
-    ├── gradle.properties         # 锁定 JDK 17 路径
-    ├── build.gradle.kts          # 纯后端 Kotlin + JUnit 5（含 kotlin-reflect 供动态代理/注解使用）
+└── dungeon-server/               # 【Week 1 开课时由 Agent 初始化】Kotlin 游戏后端
+    ├── build.gradle.kts          # Kotlin + Ktor + kotlinx.serialization + JUnit 5
     └── src/
-        ├── main/kotlin/com/nebulamart/
-        └── test/kotlin/com/nebulamart/
+        ├── main/kotlin/com/dungeon/
+        │   ├── core/             # ⭐ 用户的纯设计模式修炼区（0 Web 框架依赖、0 3D 坐标污染！）
+        │   └── server/           # 🤖 Agent 维护的 Ktor HTTP 胶水层与 DTO 映射器（同时托管静态前端）
+        └── test/kotlin/com/dungeon/core/ # 🤖 Agent 投放的每周红灯验收单测
 ```
 
 ---
 
-## 三、 阶段一标准 `build.gradle.kts` 模板（`dungeon-server`）
+## 三、 标准 `build.gradle.kts` 模板（`dungeon-server`）
 
 ```kotlin
 plugins {

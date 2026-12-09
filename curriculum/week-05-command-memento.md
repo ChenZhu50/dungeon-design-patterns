@@ -45,6 +45,6 @@
 1. **Java 教材 vs 地道 Kotlin 升华**：
    * **窄接口 + `private` 实现类 / `internal` 模块可见性**：表扬用标记接口 `sealed interface WorldMemento` 隐藏私有快照类的地道设计。
    * **命令模式在函数式时代的演进**：对比纯动作闭包 `() -> Unit` 与携带元数据（指令名称、可序列化参数供网络传输与录像持久化保存）的 `sealed interface GameCommand` —— 正因为我们要做 **3D 录像回放序列化**，面向对象/代数数据类型的 `GameCommand` 在这里完胜匿名 Lambda！
-2. **阶段一 14 模式通关总结**：
-   * 祝贺“小菜”正式通关 **《DungeonCraft 3D v1.0》**（已斩获 14 种设计模式 + 5 大设计原则）！
-   * 提示为工程打上里程碑 Git Tag `v1.0-game`，更新 [`PROGRESS.md`](../PROGRESS.md) 进入 **第二阶段（Week 6：新建企业级后端简历工程 `nebulamart-engine`）**！
+2. **《DungeonCraft 3D》14 模式满贯毕业总结**：
+   * 祝贺“小菜”正式通关 **《DungeonCraft 3D v1.0》**（已通过一款完整的 3D 战棋游戏彻底吃透最契合游戏与交互状态建模的 **14 种经典设计模式 + 5 大面向对象设计原则**）！
+   * 协助用户在 `dungeon-server/README.md` 整理架构类图与成果总结，提示打上毕业里程碑 Git Tag `v1.0`，更新 [`PROGRESS.md`](../PROGRESS.md) 宣告本仓库课程圆满结业！

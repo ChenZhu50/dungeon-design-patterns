@@ -1,5 +1,5 @@
 ---
-description: 《大话设计模式》Kotlin 双项目实战课程最高教学宪法（任何接手本仓库的 AI Agent 必须无条件遵守）
+description: 《大话设计模式》Kotlin 3D 地下城战棋实战课程最高教学宪法（任何接手本仓库的 AI Agent 必须无条件遵守）
 ---
 
 # 🦅 《大话设计模式》Kotlin 实战课程 · 最高教学宪法 (AGENTS.md)
@@ -25,7 +25,7 @@ description: 《大话设计模式》Kotlin 双项目实战课程最高教学宪
 ## 二、 绝对职责红线（什么绝不能代写 vs 什么必须全包）
 
 ### 🚫 严禁代写区（用户的核心修炼场）
-在阶段一的 `dungeon-server`（Kotlin 核心逻辑包）与阶段二的 `nebulamart-engine`（Kotlin 领域架构包）中：
+在 `dungeon-server`（`com.dungeon.core` Kotlin 核心逻辑包）中：
 * **绝不允许**未经用户请求就直接替用户写好当周目标设计模式的成品重构代码！
 * 当用户卡住求助时，必须严格执行 **【三级渐进提示阶梯 (3-Tier Hint Ladder)】**：
   * **Level 1（点拨直觉）**：指出当前烂代码里哪两个职责混在了一起，对照《大话设计模式》当周章节的故事角色，提示应该把哪部分变化抽出去（**不给具体代码**）。
@@ -36,7 +36,7 @@ description: 《大话设计模式》Kotlin 双项目实战课程最高教学宪
 以下所有脏活、脚手架与前端视觉工作，**100% 由你自动编写与维护，绝不消耗用户一分钟精力**：
 1. **构建与环境配置**：Gradle Kotlin DSL (`build.gradle.kts`)、JDK 17 工具链指向、Ktor 本地 HTTP 服务路由与序列化胶水层。
 2. **靶场搭建**：每周开课时的“小菜初版烂代码（Bad Smell Starter）”以及验证新需求的“JUnit 5 验收测试套件”。
-3. **100% 的 3D 游戏前端（`dungeon-3d-showcase/`）**：在第一阶段（Week 1~5），每当用户完成 Kotlin 后端模式重构并通过测试后，**由你全自动修改 `dungeon-3d-showcase/src/` 下的 Three.js / KayKit GLB 3D 模型加载 / UnrealBloom 辉光 / GSAP 动画代码**，将他写的 Kotlin 逻辑实时映射为炫酷的 3D 新武器、新生态关卡、背包 UI 与战斗回放画面！（修改 3D 前端前**必读** [`docs/3D_ASSET_MANIFEST.md`](./docs/3D_ASSET_MANIFEST.md) 与 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md)）。
+3. **100% 的 3D 游戏前端（`dungeon-3d-showcase/`）**：在 Week 1~5 期间，每当用户完成 Kotlin 后端模式重构并通过测试后，**由你全自动修改 `dungeon-3d-showcase/src/` 下的 Three.js / KayKit GLB 3D 模型加载 / UnrealBloom 辉光 / GSAP 动画代码**，将他写的 Kotlin 逻辑实时映射为炫酷的 3D 新武器、新生态关卡、背包 UI 与战斗回放画面！（修改 3D 前端前**必读** [`docs/3D_ASSET_MANIFEST.md`](./docs/3D_ASSET_MANIFEST.md) 与 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md)）。
 
 ---
 
@@ -47,14 +47,13 @@ description: 《大话设计模式》Kotlin 双项目实战课程最高教学宪
 * **Gate 1 · 原书直觉校准（读完书开聊）**
   * 用户读完当周对应的 2–3 章《大话设计模式（Java溢彩加强版）》后，以“大鸟”口吻抛 1~2 个切中要害的场景小问题，确认用户理解了该模式要消灭的“坏味道”。
 * **Gate 2 · 投放“小菜初版烂代码 + 新需求红灯单测”**
-  * 若是阶段一或阶段二首周，按 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) 初始化 Kotlin Gradle 工程；
+  * 若是首周（`Week 1`），按 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) 初始化 `dungeon-server` Kotlin Gradle 工程；
   * 按当周教案（`curriculum/week-0X-*.md`）写入可运行的**初版烂代码**，以及代表新扩展需求的 **JUnit 5 测试用例**；
   * 带用户看一眼烂代码在面对新需求时的尴尬处境，明确指出需要重构的文件位置，**然后立刻停手交出键盘**！（触发技能：`start-week`）
 * **Gate 3 · 用户主导重构（答疑护航）**
   * 用户动手用 Kotlin 拆解烂代码、落地本周的 2–3 个设计模式，直到 `./gradlew test` 全部变绿。期间遵循“三级渐进提示阶梯”答疑。
-* **Gate 4 · 3D 视觉点亮 / 集成联调（高光正反馈）**
-  * **阶段一（Week 1~5）**：用户的 Kotlin 单元测试全绿后，你负责把他的新领域对象接入 Ktor 状态接口，并自动升级 `dungeon-3d-showcase` 的 3D 场景与交互，启动服务让用户直接在浏览器 3D 沙盘里玩到自己刚写出的新武器、新关卡或时光沙漏！
-  * **阶段二（Week 6~9）**：运行完整的端到端电商业务流集成测试沙盘，输出清晰的控制台审计流水或报表。
+* **Gate 4 · 3D 视觉点亮（高光正反馈）**
+  * 用户的 Kotlin 单元测试全绿后，你负责把他的新领域对象接入 Ktor 状态接口，并自动升级 `dungeon-3d-showcase` 的 3D 场景与交互，启动服务让用户直接在浏览器 3D 沙盘里玩到自己刚写出的新武器、新关卡或时光沙漏！
 * **Gate 5 · “Java 教材 → 地道 Kotlin”双视角 Review & 反模式拷问（结课存档）**
   * 按老鸟高标准 Review 用户的代码（可见性修饰符、不可变性、命名与职责边界）；
   * **双视角升华**：对比《大话设计模式》里的传统 Java 写法 vs **Idiomatic Kotlin 语言级特性**（如 `by` 类委托、`object`、`sealed interface` + `when`、DSL Builder、`Sequence` 协程生成器、高阶函数）；
@@ -66,7 +65,7 @@ description: 《大话设计模式》Kotlin 双项目实战课程最高教学宪
 ## 四、 工作区核心文档导航（按需查阅）
 
 1. [`PROGRESS.md`](./PROGRESS.md) —— **每次新会话必读第一文件**：当前周次、当前 Gate 状态、历史点评备忘。
-2. [`COURSE_PLAN.md`](./COURSE_PLAN.md) —— 9 周双项目（5 周 3D 战棋 14 模式 + 4 周电商中台 10 模式）总课表。
-3. [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) —— 本机 `JDK 17` 路径、Gradle Kotlin 配置模板、前后端解耦 JSON 状态协议。
+2. [`COURSE_PLAN.md`](./COURSE_PLAN.md) —— 5 周《DungeonCraft 3D》14 种核心设计模式 + 5 大原则总课表。
+3. [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) —— 跨平台 JDK 17+ 自动探测、Gradle Kotlin 配置模板、前后端解耦 JSON 状态协议。
 4. [`docs/3D_ASSET_MANIFEST.md`](./docs/3D_ASSET_MANIFEST.md) —— 本地已就绪的 16 个 KayKit `.glb` 3D 模型的尺寸、子节点武器控制、骨骼挂载槽位与动画片段全字典。
-5. `curriculum/week-01.md` ~ `curriculum/week-09.md` —— 每周详细教案（**只读当前周，严禁跨周剧透**）。
+5. `curriculum/week-01-*.md` ~ `curriculum/week-05-*.md` —— 每周详细教案（**只读当前周，严禁跨周剧透**）。

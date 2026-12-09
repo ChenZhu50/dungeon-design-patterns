@@ -16,7 +16,7 @@ description: >-
    * 以《大话设计模式》“大鸟”幽默亲切的口吻，向用户抛出当周教案 `Gate 1` 中的 1~2 个思考反问。
    * **如果用户还没回答直觉问题**：先只聊问题、等用户回答互动后再进入下一步搭代码靶场（除非用户明确说“直接上烂代码靶场吧”）。
 3. **Gate 2 · 初始化工程与投放“小菜初版烂代码 + 红灯单测”**：
-   * 若是 `Week 1`（新建 `dungeon-server/`）或 `Week 6`（新建 `nebulamart-engine/`），严格按照 [`docs/ARCHITECTURE_SPEC.md`](../../../docs/ARCHITECTURE_SPEC.md) 自动探测宿主机上的 **JDK 17+**（若系统默认 `java` 为旧版 Java 8，自动扫描系统 JDK 目录并导出当前会话的 `JAVA_HOME`）及生成 `gradlew` 包装器，确保 `./gradlew test`（Windows 下 `.\gradlew.bat test`）可正常编译执行。
+   * 若是 `Week 1`（新建 `dungeon-server/`），严格按照 [`docs/ARCHITECTURE_SPEC.md`](../../../docs/ARCHITECTURE_SPEC.md) 自动探测宿主机上的 **JDK 17+**（若系统默认 `java` 为旧版 Java 8，自动扫描系统 JDK 目录并导出当前会话的 `JAVA_HOME`）及生成 `gradlew` 包装器，确保 `./gradlew test`（Windows 下 `.\gradlew.bat test`）可正常编译执行。
    * 按照当周教案 `Gate 2` 规格，在源码包写入具象可运行的 **“小菜初版烂代码（Bad Smell Starter）”**。
    * 在 `src/test/kotlin/` 下写入检验本周新扩展需求的 **JUnit 5 验收测试套件**（确保烂代码无法满足新需求或测试处于待重构红灯状态）。
 4. **交出键盘并更新存档**：
