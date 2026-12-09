@@ -625,6 +625,7 @@ let bossAST = { hpLt: 45, action: 'CAST HEAL', elseAction: 'ATTACK', raw: 'IF HP
 let world = null;
 let mementos = [];
 let isBusy = false;
+let pendingFlagClaim = false;
 
 function createInitialWorld() {
   const exp = Array.from({ length: GRID }, () => Array(GRID).fill(false));
@@ -736,8 +737,13 @@ function syncSceneFromState(instant = false) {
   }
   const modal = document.getElementById('victory-modal');
   if (modal) {
-    if (world.victory) modal.classList.remove('hidden');
-    else modal.classList.add('hidden');
+    if (world.victory) {
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    } else {
+      modal.classList.add('hidden');
+      modal.style.display = '';
+    }
   }
 
   updateReachableStepMarkers();
@@ -860,12 +866,19 @@ async function triggerVictoryFinale() {
     enchants.thunder ? '雷电' : null,
     enchants.vamp ? '鲜血' : null
   ].filter(Boolean);
-  document.getElementById('vic-turns').textContent = `${world.turn} 回合`;
-  document.getElementById('vic-hp').textContent = `${world.hero.hp} / ${world.hero.maxHp}`;
-  document.getElementById('vic-build').textContent = `${stanceNames[stance]}${activeEnc.length ? ' · ' + activeEnc.join('+') : ''}`;
+  const elTurns = document.getElementById('vic-turns');
+  const elHp = document.getElementById('vic-hp');
+  const elBuild = document.getElementById('vic-build');
+  if (elTurns) elTurns.textContent = `${world.turn} 回合`;
+  if (elHp) elHp.textContent = `${world.hero.hp} / ${world.hero.maxHp}`;
+  if (elBuild) elBuild.textContent = `${stanceNames[stance]}${activeEnc.length ? ' · ' + activeEnc.join('+') : ''}`;
 
-  await sleep(480);
-  document.getElementById('victory-modal').classList.remove('hidden');
+  await sleep(360);
+  const modalEl = document.getElementById('victory-modal');
+  if (modalEl) {
+    modalEl.classList.remove('hidden');
+    modalEl.style.display = 'flex';
+  }
 }
 
 async function claimVictoryFlagDirectly() {
@@ -992,13 +1005,20 @@ async function executePlayerStep(dx, dz) {
 
   syncSceneFromState(false);
 
-  // Enemy AI Turn
-  await runEnemyPhase();
+  // Enemy AI Turn (skip if Boss was just slain so nothing interrupts your victory!)
+  if (world.boss.alive) {
+    await runEnemyPhase();
+  }
 
   // Save Memento Snapshot (Chapter 18)
   mementos.push(JSON.parse(JSON.stringify(world)));
   isBusy = false;
   syncSceneFromState(false);
+
+  if (pendingFlagClaim && world.flag?.spawned && !world.victory) {
+    pendingFlagClaim = false;
+    claimVictoryFlagDirectly();
+  }
 }
 
 async function animateHeroAttack(targetData, targetRig, isBoss) {
@@ -1481,8 +1501,8 @@ function findNextStepToward(tx, tz) {
 }
 
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!world || isBusy || world.victory) return;
-  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 7) return;
+  if (!world || world.victory) return;
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 18) return;
 
   // Check direct 3D raycast hit on the Golden Victory Banner first!
   if (world.flag?.spawned && victoryFlagGroup?.visible) {
@@ -1490,6 +1510,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     if (raycaster.intersectObject(victoryFlagGroup, true).length > 0) {
+      if (isBusy) { pendingFlagClaim = true; return; }
       claimVictoryFlagDirectly();
       return;
     }
@@ -1498,9 +1519,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const cell = pickGridCell(e.clientX, e.clientY);
   if (!cell) return;
   if (world.flag?.spawned && cell.gx === world.flag.gx && cell.gz === world.flag.gz) {
+    if (isBusy) { pendingFlagClaim = true; return; }
     claimVictoryFlagDirectly();
     return;
   }
+  if (isBusy) return;
   const step = findNextStepToward(cell.gx, cell.gz);
   if (step) {
     executePlayerStep(step[0], step[1]);
