@@ -648,8 +648,8 @@ function syncSceneFromState(instant = false) {
     mat.color.setHex(isIce ? 0x38bdf8 : 0xff4d12).multiplyScalar(2.4);
   });
 
-  bossIceRig.root.visible = isIce && world.explored[world.boss.gz][world.boss.gx];
-  bossLavaRig.root.visible = !isIce && world.explored[world.boss.gz][world.boss.gx];
+  bossIceRig.root.visible = isIce && world.boss.alive && world.explored[world.boss.gz][world.boss.gx];
+  bossLavaRig.root.visible = !isIce && world.boss.alive && world.explored[world.boss.gz][world.boss.gx];
   activeBossRig = isIce ? bossIceRig : bossLavaRig;
 
   // Apply Hero Stance Weapons & Enchantment Glow
@@ -919,8 +919,12 @@ async function animateHeroAttack(targetData, targetRig, isBoss) {
     targetRig.fadeTo('Death_C_Skeletons', 0.12, false);
     vfx.spawnShockwaveRing(tPos, 0xfacc15, 2.2, gsap);
     vfx.burstSparks(tPos.clone().setY(0.9), 0xfacc15, 42, 5.5);
-    setBanner(isBoss ? '讨伐成功！地下城领主已陨落' : '击溃巡逻骷髅兵');
-    await sleep(480);
+    setBanner(isBoss ? '讨伐成功！地下城领主已灰飞烟灭' : '击溃巡逻骷髅兵');
+    await sleep(620);
+    vfx.burstSparks(tPos.clone().setY(0.35), isBoss ? 0x38bdf8 : 0xfacc15, 22, 3.2);
+    await gsap.to(targetRig.root.position, { y: -1.35, duration: 0.36, ease: 'power2.in' });
+    targetRig.root.visible = false;
+    targetRig.root.position.y = 0;
   } else {
     targetRig.fadeTo('Hit_A', 0.08, false);
     setBanner(`命中目标 · 造成 ${rem} 点伤害`);
