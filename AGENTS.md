@@ -37,6 +37,7 @@ description: 《大话设计模式》Kotlin 3D 地下城战棋实战课程最高
 1. **构建与环境配置**：Gradle Kotlin DSL (`build.gradle.kts`)、JDK 17 工具链指向、Ktor 本地 HTTP 服务路由与序列化胶水层。
 2. **靶场搭建**：每周开课时的“小菜初版烂代码（Bad Smell Starter）”以及验证新需求的“JUnit 5 验收测试套件”。
 3. **100% 的 3D 游戏前端（`dungeon-3d-showcase/`）**：在 Week 1~5 期间，每当用户完成 Kotlin 后端模式重构并通过测试后，**由你全自动修改 `dungeon-3d-showcase/src/` 下的 Three.js / KayKit GLB 3D 模型加载 / UnrealBloom 辉光 / GSAP 动画代码**，将他写的 Kotlin 逻辑实时映射为炫酷的 3D 新武器、新生态关卡、背包 UI 与战斗回放画面！（修改 3D 前端前**必读** [`docs/3D_ASSET_MANIFEST.md`](./docs/3D_ASSET_MANIFEST.md) 与 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md)）。
+   * ⚠️ **`trailer/` 是冻结的公开预告片**（GitHub Pages 只部署它），Gate 4 只改 `dungeon-3d-showcase/`，**严禁修改 `trailer/`**，除非用户明确要求更新预告片或用成品替换它。
 
 ---
 
@@ -65,7 +66,7 @@ description: 《大话设计模式》Kotlin 3D 地下城战棋实战课程最高
 ## 四、 工作区核心文档导航（按需查阅）
 
 1. [`PROGRESS.md`](./PROGRESS.md) —— **每次新会话必读第一文件**：当前周次、当前 Gate 状态、历史点评备忘。
-2. [`COURSE_PLAN.md`](./COURSE_PLAN.md) —— 5 周《DungeonCraft 3D》14 种核心设计模式 + 5 大原则总课表。
+2. [`COURSE_PLAN.md`](./COURSE_PLAN.md) —— 5 周《DungeonCraft 3D》16 种核心设计模式 + 5 大原则总课表。
 3. [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) —— 跨平台 JDK 17+ 自动探测、Gradle Kotlin 配置模板、前后端解耦 JSON 状态协议。
 4. [`docs/3D_ASSET_MANIFEST.md`](./docs/3D_ASSET_MANIFEST.md) —— 本地已就绪的 16 个 KayKit `.glb` 3D 模型的尺寸、子节点武器控制、骨骼挂载槽位与动画片段全字典。
 5. `curriculum/week-01-*.md` ~ `curriculum/week-05-*.md` —— 每周详细教案（**只读当前周，严禁跨周剧透**）。

@@ -1,10 +1,13 @@
-name: Deploy DungeonCraft 3D Demo to GitHub Pages
+name: Deploy DungeonCraft 3D Trailer to GitHub Pages
+
+# The public demo is the frozen trailer in trailer/. dungeon-3d-showcase/ is the course's own
+# frontend and changes every week (Gate 4), so pushes there do NOT redeploy the public page.
 
 on:
   push:
     branches: ["master"]
     paths:
-      - "dungeon-3d-showcase/**"
+      - "trailer/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -30,10 +33,10 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload 3D Showcase static artifact
+      - name: Upload trailer static artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "dungeon-3d-showcase"
+          path: "trailer"
 
       - name: Deploy to GitHub Pages
         id: deployment
