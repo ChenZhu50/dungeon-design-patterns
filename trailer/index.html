@@ -161,6 +161,28 @@
     .bp-action.ghost { color: #fecaca; background: rgba(244,63,94,.12); border: 1px solid rgba(251,113,133,.45); }
     .bp-action.ghost:disabled { opacity: .4; cursor: not-allowed; }
     .pattern-chip { padding: 1px 8px; border-radius: 9999px; border: 1px solid rgba(167,139,250,.45); color: #ddd6fe; background: rgba(124,58,237,.15); }
+    /* Rune bag: gems only — meaning lives in the hover tooltip */
+    .bag-gem { position: relative; border-radius: 9999px; cursor: grab; }
+    .bag-gem:active { cursor: grabbing; }
+    .bag-gem:hover .bp-gem { transform: translateY(-3px) scale(1.06); }
+    .bag-gem[data-held="true"] .bp-gem { transform: translateY(-6px) scale(1.1); outline: 2px solid #fde68a; outline-offset: 4px; }
+    .bag-gem[data-held="true"]::after { content: '已拿起'; position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%);
+      font-size: 11px; color: #fde68a; white-space: nowrap; }
+    .bag-gem.dragging { opacity: .35; }
+    .bp-gem.awaiting, #bp-body.is-dragging .bp-gem.empty { border-color: #fde68a; animation: socket-pulse 1.1s ease-in-out infinite; }
+    @keyframes socket-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(253,230,138,.0); } 50% { box-shadow: 0 0 0 6px rgba(253,230,138,.22); } }
+    .drop-ok, .bp-weapon.drop-ok { outline: 2px dashed #fde68a; outline-offset: 3px; background: rgba(253,230,138,.12) !important; }
+    @media (prefers-reduced-motion: reduce) { .bp-gem.awaiting, #bp-body.is-dragging .bp-gem.empty { animation: none; } }
+
+    /* Hover tooltip for runes (above modals) */
+    .rune-tip { position: fixed; z-index: 70; max-width: 260px; padding: .55rem .7rem; border-radius: 12px; pointer-events: none;
+      background: rgba(8,11,19,.96); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.6);
+      opacity: 0; transform: translateY(4px); transition: opacity .12s ease, transform .12s ease; }
+    .rune-tip.show { opacity: 1; transform: none; }
+    .rune-tip .rt-name { font-weight: 700; font-size: max(14px, 1.55vh); }
+    .rune-tip.fire .rt-name { color: #fdba74; } .rune-tip.thunder .rt-name { color: #7dd3fc; } .rune-tip.vamp .rt-name { color: #fda4af; }
+    .rune-tip .rt-desc { margin-top: 2px; color: #e2e8f0; font-size: max(13px, 1.45vh); }
+    .rune-tip .rt-ctx { margin-top: 5px; color: #94a3b8; font-size: max(11px, 1.2vh); }
   </style>
 </head>
 <body>
@@ -244,7 +266,7 @@
     <!-- TOP-CENTER: event banner -->
     <div id="banner-wrap" class="flex justify-center min-w-0">
       <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 hud-small font-medium tracking-wide text-amber-100/90 text-center">
-        WASD 或点击发光石砖移动 · Esc 查看全部操作
+        先按 B 打开背包镶嵌符文 · WASD 或点击石砖移动 · Esc 查看操作
       </div>
     </div>
 

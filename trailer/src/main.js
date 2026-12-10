@@ -724,8 +724,8 @@ function createInitialWorld() {
     rng: 20261209,
     loadout: {
       equipped: 'crit',
-      sockets: { crit: ['fire', 'vamp'], pierce: [null], arcane: [null, null] },
-      bag: ['thunder']            // runes not socketed anywhere
+      sockets: { crit: [null, null], pierce: [null], arcane: [null, null] },
+      bag: ['fire', 'thunder', 'vamp']   // runes not socketed anywhere — the player chooses where they go
     }
   };
   revealFog(w, 1, 6, false);
@@ -1574,11 +1574,13 @@ function renderCodeDrawer() {
 // Loadout HUD + backpack rendering (all state lives in world.loadout / world.gold)
 // ---------------------------------------------------------------------------
 let bpSelected = 'crit';
-let bpPicker = null;   // { w, slot, filled } — the socket whose options are open
+let bpHeld = null;      // rune picked up by click, waiting for a slot
+let bpConfirm = null;   // { w, slot } — socketed rune the player clicked (offer to pay & remove)
 let bpNotice = '';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const gemHTML = (rune, cls) => rune
-  ? `<span class="${cls} ${rune}"><i data-lucide="${RUNES[rune].icon}" class="w-1/2 h-1/2"></i></span>`
+// data-tip-rune / data-tip-ctx drive the hover tooltip: a rune's meaning shows only on hover / focus.
+const gemHTML = (rune, cls, ctx = 'info') => rune
+  ? `<span class="${cls} ${rune}" data-tip-rune="${rune}" data-tip-ctx="${ctx}"><i data-lucide="${RUNES[rune].icon}" class="w-1/2 h-1/2"></i></span>`
   : `<span class="${cls} empty"><i data-lucide="plus" class="w-1/3 h-1/3"></i></span>`;
 
 function renderLoadoutHUD() {
@@ -1619,7 +1621,7 @@ function renderBackpack() {
   document.getElementById('bp-gold').textContent = world.gold;
 
   const weaponList = Object.entries(WEAPONS).map(([id, w]) => `
-    <button class="bp-weapon hud-btn" data-fk="w-${id}" data-selected="${id === bpSelected}" onclick="uiActions.bpSelect('${id}')">
+    <button class="bp-weapon hud-btn" data-fk="w-${id}" data-selected="${id === bpSelected}" data-drop-w="${id}" onclick="uiActions.bpSelect('${id}')">
       <span class="wicon"><i data-lucide="${w.icon}" class="w-6 h-6"></i></span>
       <span class="flex-1 min-w-0">
         <span class="flex items-center gap-2"><span class="font-fantasy hud-label font-bold">${w.name}</span>${id === L.equipped ? '<span class="bp-equipped hud-tiny">装备中</span>' : ''}</span>
@@ -1628,37 +1630,37 @@ function renderBackpack() {
       <span class="flex gap-1">${L.sockets[id].map((r) => gemHTML(r, 'mini-gem')).join('')}</span>
     </button>`).join('');
 
-  const sockets = selSockets.map((r, i) => `
-    <button class="bp-gem ${r || 'empty'} hud-btn" data-fk="s-${bpSelected}-${i}" data-open="${bpPicker?.w === bpSelected && bpPicker?.slot === i}"
-            onclick="uiActions.bpPick('${bpSelected}', ${i})" aria-label="${r ? `已镶嵌${RUNES[r].name}，点击拆下` : '空符文槽，点击镶嵌'}">
+  const sockets = selSockets.map((r, i) => {
+    const awaiting = !r && bpHeld;
+    const open = bpConfirm?.w === bpSelected && bpConfirm?.slot === i;
+    return `
+    <button class="bp-gem ${r || 'empty'} hud-btn${awaiting ? ' awaiting' : ''}" data-fk="s-${bpSelected}-${i}" data-open="${open}"
+            data-drop-w="${bpSelected}" data-drop-slot="${i}" ${r ? `data-tip-rune="${r}" data-tip-ctx="socket"` : ''}
+            onclick="uiActions.bpSlot('${bpSelected}', ${i})"
+            aria-label="${r ? `已镶嵌${RUNES[r].name}：${RUNES[r].desc}。点击拆下` : (bpHeld ? `空符文槽，点击镶嵌${RUNES[bpHeld].name}` : '空符文槽')}">
       <i data-lucide="${r ? RUNES[r].icon : 'plus'}" class="w-6 h-6"></i>
-    </button>`).join('');
+    </button>`;
+  }).join('');
 
-  let picker = '';
-  if (bpPicker && bpPicker.w === bpSelected) {
-    const current = selSockets[bpPicker.slot];
-    if (current) {
-      const rich = world.gold >= UNSOCKET_COST;
-      picker = `<div class="mt-3 p-3 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-3">
-        <span class="hud-small text-slate-200">${RUNES[current].name}：${RUNES[current].desc}</span>
+  let confirm = '';
+  if (bpConfirm && bpConfirm.w === bpSelected && selSockets[bpConfirm.slot]) {
+    const rich = world.gold >= UNSOCKET_COST;
+    confirm = `<div class="mt-3 p-3 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-3">
+      <span class="hud-small text-slate-200">把这颗符文拆回符文袋？</span>
+      <span class="flex gap-2">
+        <button class="bp-action hud-btn hud-small text-slate-300" data-fk="cancel-unsocket" onclick="uiActions.bpSlot('${bpSelected}', ${bpConfirm.slot})">取消</button>
         <button class="bp-action ghost hud-btn hud-small whitespace-nowrap" data-fk="unsocket" ${rich ? '' : 'disabled'}
-                onclick="uiActions.unsocket('${bpSelected}', ${bpPicker.slot})">拆下 · ${UNSOCKET_COST} 金币</button></div>`;
-    } else if (L.bag.length) {
-      picker = `<div class="mt-3 p-3 rounded-2xl bg-black/30 border border-white/10">
-        <div class="hud-small text-slate-400 mb-2">选择要镶嵌的符文（镶嵌免费，拆下要花 ${UNSOCKET_COST} 金币）</div>
-        <div class="grid sm:grid-cols-2 gap-2">${L.bag.map((r) => `
-          <button class="bp-rune hud-btn" data-fk="put-${r}" onclick="uiActions.socket('${bpSelected}', ${bpPicker.slot}, '${r}')">
-            ${gemHTML(r, 'bp-gem')}<span><span class="block hud-label font-bold">${RUNES[r].name}</span><span class="block hud-small opacity-70">${RUNES[r].desc}</span></span>
-          </button>`).join('')}</div></div>`;
-    } else {
-      picker = `<div class="mt-3 p-3 rounded-2xl bg-black/30 border border-white/10 hud-small text-slate-300">
-        符文袋是空的。先从其他武器上拆下一颗符文（${UNSOCKET_COST} 金币），才能镶嵌到这里。</div>`;
-    }
+                onclick="uiActions.unsocket('${bpSelected}', ${bpConfirm.slot})">拆下 · ${UNSOCKET_COST} 金币</button>
+      </span></div>`;
   }
 
   const bag = L.bag.length
-    ? L.bag.map((r) => `<div class="bp-rune">${gemHTML(r, 'bp-gem')}<span><span class="block hud-label font-bold">${RUNES[r].name}</span><span class="block hud-small opacity-70">${RUNES[r].desc}</span></span></div>`).join('')
-    : `<div class="hud-small text-slate-500 px-1">所有符文都已镶嵌在武器上</div>`;
+    ? L.bag.map((r, i) => `
+      <button class="bag-gem hud-btn" draggable="true" data-drag-rune="${r}" data-held="${bpHeld === r}" data-fk="bag-${r}-${i}"
+              data-tip-rune="${r}" data-tip-ctx="bag" onclick="uiActions.bpHold('${r}')" aria-label="${RUNES[r].name}：${RUNES[r].desc}">
+        ${gemHTML(r, 'bp-gem', 'bag')}
+      </button>`).join('')
+    : `<div class="hud-small text-slate-500 px-1 self-center">符文都镶在武器上了</div>`;
 
   body.innerHTML = `
     <div class="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4">
@@ -1678,7 +1680,7 @@ function renderBackpack() {
         <div class="grid grid-cols-3 gap-2 mt-4">${statRow('攻击', sel.stats.atk)}${statRow('速度', sel.stats.speed)}${statRow('防御', sel.stats.def)}</div>
         <div class="hud-tiny text-amber-200/70 tracking-widest mt-4 mb-2">符文槽 · ${selSockets.filter(Boolean).length}/${sel.slots}</div>
         <div class="flex gap-3">${sockets}</div>
-        ${picker}
+        ${confirm}
         <div class="mt-4 flex items-center justify-between gap-3">
           <span class="hud-small text-amber-200/90">${esc(bpNotice)}</span>
           ${bpSelected === L.equipped
@@ -1687,18 +1689,109 @@ function renderBackpack() {
         </div>
       </div>
     </div>
-    <div class="mt-4">
-      <div class="hud-tiny text-amber-200/70 tracking-widest mb-2">符文袋</div>
-      <div class="grid sm:grid-cols-3 gap-2">${bag}</div>
+    <div class="mt-4 rounded-2xl bg-black/20 border border-white/10 p-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="hud-tiny text-amber-200/70 tracking-widest">符文袋 · ${L.bag.length}</span>
+        <span class="hud-tiny text-slate-400">${bpHeld
+          ? `已拿起${RUNES[bpHeld].short}符文 · 点一个空槽放进去，再点一下符文放下`
+          : `拖到符文槽（或武器上）镶嵌 · 也可以先点符文再点空槽 · 拆下要 ${UNSOCKET_COST} 金币`}</span>
+      </div>
+      <div class="flex flex-wrap gap-3 min-h-[64px]">${bag}</div>
     </div>
     <div class="mt-4 flex flex-wrap gap-2 hud-tiny text-slate-400">
       <span class="pattern-chip">策略模式 · 每把武器是一种攻击算法</span>
       <span class="pattern-chip">装饰模式 · 符文一层层包裹每一段攻击</span>
       <span class="pattern-chip">组合模式 · 背包装着武器，武器装着符文</span>
     </div>`;
+  hideRuneTip();
   window.lucide?.createIcons();
   if (focusKey) body.querySelector(`[data-fk="${focusKey}"]`)?.focus();
 }
+
+// ---- Rune tooltip: the rune's meaning appears only while the pointer (or focus) is on it ----
+const runeTip = document.createElement('div');
+runeTip.id = 'rune-tip';
+runeTip.className = 'rune-tip';
+runeTip.setAttribute('role', 'tooltip');
+document.body.appendChild(runeTip);
+const TIP_CTX = {
+  bag: '拖到符文槽镶嵌，或点击拿起',
+  socket: `点击拆下 · ${UNSOCKET_COST} 金币`,
+  info: ''
+};
+function showRuneTip(el) {
+  const r = RUNES[el.dataset.tipRune];
+  if (!r) return;
+  const ctx = TIP_CTX[el.dataset.tipCtx] ?? '';
+  runeTip.className = `rune-tip show ${el.dataset.tipRune}`;
+  runeTip.innerHTML = `<div class="rt-name">${r.name}</div><div class="rt-desc">${r.desc}</div>${ctx ? `<div class="rt-ctx">${ctx}</div>` : ''}`;
+  const b = el.getBoundingClientRect();
+  const t = runeTip.getBoundingClientRect();
+  const x = Math.min(window.innerWidth - t.width - 8, Math.max(8, b.left + b.width / 2 - t.width / 2));
+  const above = b.top - t.height - 10;
+  runeTip.style.left = `${x}px`;
+  runeTip.style.top = `${above > 8 ? above : b.bottom + 10}px`;
+}
+function hideRuneTip() { runeTip.className = 'rune-tip'; }
+document.addEventListener('pointerover', (e) => {
+  const el = e.target.closest?.('[data-tip-rune]');
+  if (el) showRuneTip(el); else hideRuneTip();
+});
+document.addEventListener('focusin', (e) => {
+  const el = e.target.closest?.('[data-tip-rune]');
+  if (el) showRuneTip(el); else hideRuneTip();
+});
+document.addEventListener('focusout', hideRuneTip);
+
+// ---- Drag & drop: bag rune -> socket (or onto a weapon card = its first empty slot) ----
+let dragRune = null;
+function dropTargetSlot(el) {
+  const w = el.dataset.dropW;
+  const sockets = world.loadout.sockets[w];
+  if (el.dataset.dropSlot !== undefined) {
+    const i = Number(el.dataset.dropSlot);
+    return sockets[i] ? null : { w, i };
+  }
+  const i = sockets.indexOf(null);
+  return i < 0 ? null : { w, i };
+}
+document.addEventListener('dragstart', (e) => {
+  const el = e.target.closest?.('[data-drag-rune]');
+  if (!el) return;
+  dragRune = el.dataset.dragRune;
+  e.dataTransfer.setData('text/plain', dragRune);
+  e.dataTransfer.effectAllowed = 'move';
+  el.classList.add('dragging');
+  hideRuneTip();
+  document.getElementById('bp-body')?.classList.add('is-dragging');
+});
+document.addEventListener('dragend', (e) => {
+  e.target.closest?.('[data-drag-rune]')?.classList.remove('dragging');
+  document.querySelectorAll('.drop-ok').forEach((n) => n.classList.remove('drop-ok'));
+  document.getElementById('bp-body')?.classList.remove('is-dragging');
+  dragRune = null;
+});
+document.addEventListener('dragover', (e) => {
+  const el = e.target.closest?.('[data-drop-w]');
+  if (!el || !dragRune || !dropTargetSlot(el)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  el.classList.add('drop-ok');
+});
+document.addEventListener('dragleave', (e) => {
+  const el = e.target.closest?.('[data-drop-w]');
+  if (el && !el.contains(e.relatedTarget)) el.classList.remove('drop-ok');
+});
+document.addEventListener('drop', (e) => {
+  const el = e.target.closest?.('[data-drop-w]');
+  if (!el || !dragRune) return;
+  e.preventDefault();
+  const slot = dropTargetSlot(el);
+  if (slot) {
+    bpSelected = slot.w;          // show the weapon that just received the rune
+    uiActions.socket(slot.w, slot.i, dragRune);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // HUD screen stack (game-ui-ux): pushes make everything below inert and move focus to the
@@ -1791,7 +1884,9 @@ window.uiActions = {
       const col = rune === 'fire' ? 0xff5a14 : rune === 'thunder' ? 0x38bdf8 : 0xf43f5e;
       vfx.spawnShockwaveRing(heroRig.root.position, col, 1.35, gsap);
     }
-    bpPicker = null;
+    bpHeld = null;
+    bpConfirm = null;
+    bpNotice = `${RUNES[rune].name} 已镶嵌到${WEAPONS[weaponId].short}`;
     syncSceneFromState(false);
     renderBackpack();
   },
@@ -1809,7 +1904,7 @@ window.uiActions = {
     L.bag.push(rune);
     lastPattern = 'decorator';
     sfx.slash(false, false);
-    bpPicker = null;
+    bpConfirm = null;
     bpNotice = `花费 ${UNSOCKET_COST} 金币，${RUNES[rune].name} 已放回符文袋`;
     syncSceneFromState(false);
     renderBackpack();
@@ -1818,19 +1913,35 @@ window.uiActions = {
     if (uiStack.length || world?.victory) return;
     closePopovers();
     bpSelected = world.loadout.equipped;
-    bpPicker = null;
+    bpHeld = null;
+    bpConfirm = null;
     bpNotice = '';
     lastPattern = 'composite';
     renderBackpack();
     renderCodeDrawer();
     pushScreen('backpack', 'bp-close');
   },
-  bpSelect(id) { bpSelected = id; bpPicker = null; bpNotice = ''; renderBackpack(); },
-  bpPick(weaponId, slot) {
-    const filled = world.loadout.sockets[weaponId][slot];
-    bpPicker = (bpPicker && bpPicker.w === weaponId && bpPicker.slot === slot) ? null : { w: weaponId, slot, filled: Boolean(filled) };
+  bpSelect(id) { bpSelected = id; bpConfirm = null; bpNotice = ''; renderBackpack(); },
+  // Click flow: pick a rune up from the bag, then click an empty slot (click the rune again to put it down)
+  bpHold(rune) {
+    bpHeld = bpHeld === rune ? null : rune;
+    bpConfirm = null;
     bpNotice = '';
     renderBackpack();
+  },
+  bpSlot(weaponId, slot) {
+    const r = world.loadout.sockets[weaponId][slot];
+    if (r) {                                  // filled: toggle the "pay to remove" confirmation
+      bpConfirm = (bpConfirm?.w === weaponId && bpConfirm?.slot === slot) ? null : { w: weaponId, slot };
+      bpHeld = null;
+      bpNotice = '';
+      renderBackpack();
+    } else if (bpHeld) {
+      this.socket(weaponId, slot, bpHeld);
+    } else {
+      bpNotice = world.loadout.bag.length ? '先从下方符文袋拿起一颗符文，或者直接把它拖进来' : `符文袋是空的：先从别的武器上拆下一颗（${UNSOCKET_COST} 金币）`;
+      renderBackpack();
+    }
   },
   rewindTurn() {
     if (isBusy || mementos.length <= 1) return;
