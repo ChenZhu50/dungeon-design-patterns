@@ -10,6 +10,7 @@
 [![Play Live 3D Demo](https://img.shields.io/badge/%F0%9F%8E%AE_Play_Live_3D_Demo-Launch_in_Browser-f59e0b?style=for-the-badge)](https://chenzhu50.github.io/dungeon-design-patterns/)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)
+[![Release](https://img.shields.io/github/v/release/ChenZhu50/dungeon-design-patterns?color=f59e0b)](https://github.com/ChenZhu50/dungeon-design-patterns/releases)
 ![Language: Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7F52FF.svg)
 ![3D Frontend: Three.js](https://img.shields.io/badge/3D_Engine-Three.js_%2B_KayKit_GLB-38bdf8.svg)
 ![AI Agent Ready](https://img.shields.io/badge/AI_Mentor-AGENTS.md_%7C_CLAUDE.md-10b981.svg)
@@ -17,6 +18,11 @@
 ---
 
 ## ✨ 3D Tactical Dungeon Sandbox Preview
+
+<p align="center">
+  <a href="https://chenzhu50.github.io/dungeon-design-patterns/"><img src="./docs/images/demo.gif" alt="Gameplay: open the backpack, pick the twin blades, drag fire and thunder runes into their sockets, equip, then a two-hit combo where every hit triggers both runes" width="720"></a>
+  <br><sub>▲ Real gameplay: press <code>B</code> → pick the Twin Blades → drag Fire and Thunder runes into the sockets → a 2-hit combo where every hit triggers every rune (Strategy + Decorator + Composite)</sub>
+</p>
 
 | ❄️ Frost Cavern Biome (Abstract Factory + Damage Mitigation Chain) | 🌋 Infernal Forge Biome (Decorator Rune Bloom + Dual-Blade Combo) |
 | :---: | :---: |
@@ -50,18 +56,15 @@ This project takes a **Socratic AI Mentor + Instant 3D Dopamine** approach:
 
 ### Step 1: Play the 3D Trailer (Online or Locally)
 
-Click **[🎮 Play Live 3D Demo](https://chenzhu50.github.io/dungeon-design-patterns/)** in your browser with zero setup, or clone and run locally:
+**Zero install**: open the **[🎮 Live 3D Demo](https://chenzhu50.github.io/dungeon-design-patterns/)**.
+
+**Run locally**: paste this one line into a terminal (macOS / Linux shell, Windows CMD or PowerShell 7+; no `npm install` needed), then open <http://localhost:8766>:
 
 ```bash
-git clone https://github.com/ChenZhu50/dungeon-design-patterns.git
-cd dungeon-design-patterns
-
-# Play the frozen full-feature trailer on port 8766
-node trailer/server.mjs
-
-# Or launch the course working sandbox on port 8765 (evolves alongside your Kotlin code)
-node dungeon-3d-showcase/server.mjs
+git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon-design-patterns && node trailer/server.mjs
 ```
+
+> On Windows you can also double-click `trailer/启动预告片预览.bat`. To run the course sandbox that evolves week by week, use `node dungeon-3d-showcase/server.mjs` (port 8765). Every command, port and key binding is listed in the [Configuration & API reference](./docs/CONFIGURATION.md).
 
 Orbit the 3D diorama, press `B` to open the backpack and drag-and-drop elemental runes into weapon sockets (Decorator), swap between Sword & Shield, Greatsword, and Dual-Blade 2-hit combos (Strategy), watch hits step through Block → Shield → Armor → HP (Chain of Responsibility), hot-edit the Boss's tactical DSL script on its unit frame (Interpreter), press `Z` to rewind time with the chronomancy hourglass (Memento), or press `C` to inspect live Kotlin/Java pattern code!
 
@@ -71,6 +74,62 @@ Orbit the 3D diorama, press `B` to open the backpack and drag-and-drop elemental
 2. Send a message in English (or Chinese) to kick off Week 1:
    > **"Hi Mentor! Let's start Week 1!"**
 3. The agent will activate the [`start-week`](./.agents/skills/start-week/SKILL.md) SOP, bootstrap the `dungeon-server` Kotlin + Ktor project, drop the Week 1 spaghetti damage calculator and failing JUnit 5 tests, and hand you the keyboard!
+
+---
+
+## 🧯 FAQ & Troubleshooting
+
+<details>
+<summary><b><code>EADDRINUSE</code>: the port is already in use</b></summary>
+
+Port 8766 (trailer) or 8765 (course sandbox) is taken by another program. Pick another port:
+
+```bash
+PORT=9000 node trailer/server.mjs          # macOS / Linux
+$env:PORT=9000; node trailer/server.mjs    # Windows PowerShell
+```
+</details>
+
+<details>
+<summary><b>The 3D view is black or stuck on the loading screen</b></summary>
+
+- Make sure hardware acceleration is on (Chrome: Settings → System → Use graphics acceleration) and that <https://get.webgl.org/> works.
+- Three.js loads from the jsDelivr CDN; if your network blocks it, switch networks and reload.
+- Don't open `index.html` via `file://`; the browser blocks model loading. Start it with the `node` command above.
+- Press `F12` and attach any red console errors to a [bug report](https://github.com/ChenZhu50/dungeon-design-patterns/issues/new/choose).
+</details>
+
+<details>
+<summary><b>I changed the code but still see the old version</b></summary>
+
+Hard-reload with `Ctrl + Shift + R` (macOS: `Cmd + Shift + R`). When editing trailer scripts, bump every `?v=N`; see [CONTRIBUTING](./CONTRIBUTING.md).
+</details>
+
+<details>
+<summary><b><code>node</code> is not recognized, or it is too old</b></summary>
+
+Install [Node.js 18 or newer](https://nodejs.org/), open a new terminal and check with `node -v`.
+</details>
+
+<details>
+<summary><b>Week 1's <code>gradlew</code> complains about the JDK version</b></summary>
+
+The course needs **JDK 17+**. Check with `java -version`; with several JDKs installed, point `JAVA_HOME` at 17 or newer. The mentor auto-detects the JDK following [`ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md); if that fails, paste the error to it.
+</details>
+
+<details>
+<summary><b>The AI tool just wrote the answer / isn't acting as the mentor</b></summary>
+
+It didn't load the teaching rules. Open the **repository root** as the workspace: Claude Code reads `CLAUDE.md`, Copilot reads `.github/copilot-instructions.md`, other tools read `AGENTS.md`. You can also tell it: "Read AGENTS.md and PROGRESS.md first, then continue."
+</details>
+
+<details>
+<summary><b>I want to restart the course from scratch</b></summary>
+
+In `PROGRESS.md`, set the current week back to `Week 1 / 5` and the gate to `Gate 0`, then tell your mentor "Let's start Week 1".
+</details>
+
+Still stuck? Ask in [Issues](https://github.com/ChenZhu50/dungeon-design-patterns/issues/new/choose) or read the [Configuration & API reference](./docs/CONFIGURATION.md).
 
 ---
 
@@ -97,11 +156,18 @@ dungeon-design-patterns/
 ├── curriculum/                   # Isolated weekly lesson runbooks (week-01 to week-05)
 ├── docs/
 │   ├── ARCHITECTURE_SPEC.md      # Cross-platform JDK 17+ setup & decoupled JSON state contract
+│   ├── CONFIGURATION.md          # Commands, ports, controls, numbers & /api reference
 │   └── 3D_ASSET_MANIFEST.md      # Reference dictionary for KayKit 3D GLB rigs, weapon nodes & 95 animations
 ├── .agents/skills/               # Standardized SOP skills for start-week and review-week
 ├── dungeon-3d-showcase/          # Course working frontend (port 8765, upgraded weekly as your Kotlin progresses)
 └── trailer/                      # Frozen full-feature trailer (port 8766, deployed to Live Demo; replace with your finished build)
 ```
+
+---
+
+## 🤝 Contributing
+
+Bug reports, curriculum fixes and course ideas are welcome. Please read [CONTRIBUTING](./CONTRIBUTING.md) first (**don't open PRs with your own course homework**). See [CHANGELOG](./CHANGELOG.md) for releases and [SECURITY](./SECURITY.md) for reporting vulnerabilities.
 
 ---
 

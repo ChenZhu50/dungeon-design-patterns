@@ -10,6 +10,7 @@
 [![Live 3D Demo](https://img.shields.io/badge/%F0%9F%8E%AE_Live_3D_Demo-%E7%82%B9%E5%87%BB%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-f59e0b?style=for-the-badge)](https://chenzhu50.github.io/dungeon-design-patterns/)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)
+[![Release](https://img.shields.io/github/v/release/ChenZhu50/dungeon-design-patterns?color=f59e0b)](https://github.com/ChenZhu50/dungeon-design-patterns/releases)
 ![Language: Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7F52FF.svg)
 ![3D Frontend: Three.js](https://img.shields.io/badge/3D_Engine-Three.js_%2B_KayKit_GLB-38bdf8.svg)
 ![AI Agent Ready](https://img.shields.io/badge/AI_Mentor-AGENTS.md_%7C_CLAUDE.md-10b981.svg)
@@ -17,6 +18,11 @@
 ---
 
 ## ✨ 3D 战棋沙盘实机预览
+
+<p align="center">
+  <a href="https://chenzhu50.github.io/dungeon-design-patterns/"><img src="./docs/images/demo.gif" alt="实机演示：打开背包选择疾风双刃，拖拽烈焰与雷电符文镶嵌，装备后两段连斩，每一段都触发全部符文" width="720"></a>
+  <br><sub>▲ 实机录屏：按 <code>B</code> 打开背包 → 选疾风双刃 → 拖拽镶嵌烈焰、雷电符文 → 两段连斩，每段都触发全部符文（策略 + 装饰 + 组合）</sub>
+</p>
 
 | ❄️ 极寒冰窟生态族（抽象工厂 + 职责链分层减伤） | 🌋 熔岩地狱生态族（装饰器符文辉光 + 双刃连斩骨骼动作） |
 | :---: | :---: |
@@ -47,20 +53,17 @@
 - **Node.js 18+**（用于本地一键预览 3D 战棋前端）
 - 一款支持工作区规则的 AI 编程助手（**Antigravity / Claude Code / Cursor / Codex**）
 
-### 第一步：试玩完整版 3D 预告片（或克隆到本地）
+### 第一步：试玩完整版 3D 预告片
 
-可直接点击顶部 **[🎮 在线试玩](https://chenzhu50.github.io/dungeon-design-patterns/)** 免安装体验，或克隆至本地运行：
+**免安装**：直接打开 **[🎮 在线试玩](https://chenzhu50.github.io/dungeon-design-patterns/)**。
+
+**本地运行**：复制下面这一行到终端（macOS / Linux 终端、Windows CMD 或 PowerShell 7+ 都能用，不需要 `npm install`），然后浏览器打开 <http://localhost:8766>：
 
 ```bash
-git clone https://github.com/ChenZhu50/dungeon-design-patterns.git
-cd dungeon-design-patterns
-
-# 预览冻结的完整特性预告片（端口 8766；Windows 也可双击 trailer/启动预告片预览.bat）
-node trailer/server.mjs
-
-# 或预览随课程每周演进的教学端沙盘（端口 8765）
-node dungeon-3d-showcase/server.mjs
+git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon-design-patterns && node trailer/server.mjs
 ```
+
+> Windows 也可以在资源管理器里双击 `trailer/启动预告片预览.bat`。想看随课程每周演进的教学端，运行 `node dungeon-3d-showcase/server.mjs`（端口 8765）。所有命令、端口与按键见 [配置与接口参考](./docs/CONFIGURATION.md)。
 
 支持 360° 拖拽旋转沙盘、按 `B` 打开背包拖拽镶嵌符文（装饰模式）、切换单手剑盾/双手重剑/双刃两段连斩（策略模式）、逐级飘字减伤结算（职责链模式）、实时改写领主战术脚本（解释器模式）、按 `Z` 发动时光沙漏回溯（备忘录模式）以及按 `C` 打开 Kotlin/Java 实时代码透视。
 
@@ -70,6 +73,62 @@ node dungeon-3d-showcase/server.mjs
 2. 配合阅读《大话设计模式》**第 0 ~ 6 章（并跳读第 24 章职责链模式）**后，直接对 Agent 发送：
    > **“大鸟你好，Week 1 的书我看完了，我们开始 Week 1 吧！”**
 3. Agent 将自动触发 [`start-week`](./.agents/skills/start-week/SKILL.md) 技能，为你初始化 Kotlin 工程、投放“小菜初版烂代码”与红灯验收单测，开启你的重构闯关之旅！
+
+---
+
+## 🧯 常见问题与故障排查
+
+<details>
+<summary><b>启动时报 <code>EADDRINUSE</code>：端口被占用</b></summary>
+
+8766（预告片）或 8765（课程端）已经被别的程序占用。换一个端口即可：
+
+```bash
+PORT=9000 node trailer/server.mjs          # macOS / Linux
+$env:PORT=9000; node trailer/server.mjs    # Windows PowerShell
+```
+</details>
+
+<details>
+<summary><b>打开网页后 3D 画面一片黑或一直停在加载</b></summary>
+
+- 确认浏览器开启了硬件加速（Chrome：设置 → 系统 → 使用图形加速功能），并能打开 <https://get.webgl.org/>。
+- 页面依赖 jsDelivr CDN 加载 Three.js，网络受限时请换网络或开代理后刷新。
+- 不要直接双击 `index.html` 用 `file://` 打开，浏览器会拦截模型加载，请用上面的 `node` 命令启动。
+- 按 `F12` 看控制台的红色报错，附在 [Bug 报告](https://github.com/ChenZhu50/dungeon-design-patterns/issues/new/choose) 里。
+</details>
+
+<details>
+<summary><b>更新代码后画面还是旧的</b></summary>
+
+按 `Ctrl + Shift + R`（macOS：`Cmd + Shift + R`）强制刷新。修改预告片脚本时记得把 `?v=N` 版本号加 1，见 [CONTRIBUTING](./CONTRIBUTING.md)。
+</details>
+
+<details>
+<summary><b><code>node</code> 不是内部或外部命令 / 版本太旧</b></summary>
+
+安装 [Node.js 18 或更高版本](https://nodejs.org/)，重新打开终端后运行 `node -v` 确认。
+</details>
+
+<details>
+<summary><b>Week 1 的 <code>gradlew</code> 报 JDK 版本错误</b></summary>
+
+课程需要 **JDK 17+**。运行 `java -version` 确认；装了多个 JDK 时，把 `JAVA_HOME` 指向 17 或更高版本。AI 导师会按 [`ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) 的规则自动探测，探测失败时把报错贴给它即可。
+</details>
+
+<details>
+<summary><b>AI 工具直接把答案写出来了 / 没有扮演「大鸟」</b></summary>
+
+说明它没读到教学宪法。确认你打开的是**仓库根目录**；Claude Code 读 `CLAUDE.md`，Copilot 读 `.github/copilot-instructions.md`，其他工具读 `AGENTS.md`。也可以直接对它说：「先读 AGENTS.md 和 PROGRESS.md，再继续」。
+</details>
+
+<details>
+<summary><b>想从头再学一遍</b></summary>
+
+把 `PROGRESS.md` 里的「当前周次」改回 `Week 1 / 5`、Gate 改回 `Gate 0（待开课）`，再对 AI 导师说「开始 Week 1」。
+</details>
+
+还有问题？到 [Issues](https://github.com/ChenZhu50/dungeon-design-patterns/issues/new/choose) 提问，或阅读 [配置与接口参考](./docs/CONFIGURATION.md)。
 
 ---
 
@@ -96,11 +155,18 @@ dungeon-design-patterns/
 ├── curriculum/                   # Week 1 ~ Week 5 按周隔离的详细教案库（防跨周剧透）
 ├── docs/
 │   ├── ARCHITECTURE_SPEC.md      # 跨平台工程规范与前后端解耦 JSON 状态协议
+│   ├── CONFIGURATION.md          # 命令、端口、按键、数值与 /api 接口速查
 │   └── 3D_ASSET_MANIFEST.md      # KayKit 3D GLB 模型尺寸、子节点武器控制与 95 个骨骼动画字典
 ├── .agents/skills/               # 开课搭台 (start-week) 与结课验收 (review-week) 标准 SOP 技能
 ├── dungeon-3d-showcase/          # 课程演进端（端口 8765）：随你每周的 Kotlin 重构进度由 AI 自动升级画面
 └── trailer/                      # 冻结的完整版预告片（端口 8766）：在线试玩部署源，全部学完后可替换为你的成品
 ```
+
+---
+
+## 🤝 参与贡献
+
+欢迎提交 Bug、教案勘误和课程建议，请先阅读 [CONTRIBUTING](./CONTRIBUTING.md)（**请不要把自己的课程作业 PR 到本仓库**）。版本变更见 [CHANGELOG](./CHANGELOG.md)，安全问题见 [SECURITY](./SECURITY.md)。
 
 ---
 
