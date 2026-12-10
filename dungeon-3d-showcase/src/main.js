@@ -7,6 +7,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { VFXManager } from './vfx.js';
 import { sfx } from './sfx.js';
 
@@ -40,16 +42,20 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x060a12);
 scene.fog = new THREE.FogExp2(0x060a12, 0.018);
 
+// Neutral IBL from RoomEnvironment (no HDR file). Dispose the helper room + generator once baked.
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.45;
+const roomEnv = new RoomEnvironment();
+scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+roomEnv.dispose();
+pmrem.dispose();
+scene.environmentIntensity = 0.26; // low ambient IBL so torches and the key light carve the form
 
 const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 120);
 camera.position.set(13.5, 15.5, 15.5);
@@ -64,22 +70,35 @@ controls.maxPolarAngle = Math.PI * 0.44;
 controls.minPolarAngle = 0.32;
 
 // Post-processing Composer (HDR Selective UnrealBloom)
-const composer = new EffectComposer(renderer);
+// The renderer's `antialias` flag does not reach EffectComposer's offscreen targets, so give the
+// composer its own 4x MSAA HDR target — otherwise every wall and sword edge is jagged.
+const composerTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+  type: THREE.HalfFloatType,
+  samples: 4
+});
+const composer = new EffectComposer(renderer, composerTarget);
+composer.setPixelRatio(renderer.getPixelRatio());
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.58, // strength
-  0.42, // radius
+  0.62, // strength
+  0.45, // radius
   0.86  // high threshold so only HDR emissives > 0.86 glow!
 );
 composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
 
-// Cinematic Lighting Setup
-const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e1b2e, 0.65);
+// Soft cinematic vignette: pulls the eye to the lit diorama in the middle of the screen.
+const vignettePass = new ShaderPass(VignetteShader);
+vignettePass.uniforms.offset.value = 0.92;
+vignettePass.uniforms.darkness.value = 1.18;
+composer.addPass(vignettePass);
+composer.addPass(new OutputPass()); // tone mapping + sRGB happen here, so it stays last
+
+// Cinematic Lighting Setup — cool moonlight key from above, warm torch pools from the walls.
+const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e1b2e, 0.38);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xdbeafe, 1.85);
+const dirLight = new THREE.DirectionalLight(0xdbeafe, 1.6);
 dirLight.position.set(11, 20, 9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(2048, 2048);
@@ -91,6 +110,7 @@ dirLight.shadow.camera.right = dCam;
 dirLight.shadow.camera.top = dCam;
 dirLight.shadow.camera.bottom = -dCam;
 dirLight.shadow.bias = -0.0005;
+dirLight.shadow.normalBias = 0.02; // kills acne on the curved KayKit armour without detaching shadows
 scene.add(dirLight);
 
 const vfx = new VFXManager(scene);
@@ -131,7 +151,8 @@ class ActorRig {
   fadeTo(name, duration = 0.18, loop = true) {
     const next = this.clips[name] || this.clips[this.defaultIdle];
     if (!next) return;
-    this._recoverIdle = !loop;
+    // One-shot clips fall back to idle when they finish — except deaths, which must stay down.
+    this._recoverIdle = !loop && !name.startsWith('Death');
 
     next.reset();
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
@@ -176,6 +197,7 @@ const tileGroups = Array.from({ length: GRID }, () => Array(GRID).fill(null));
 const hazardCores = [];
 const torchLights = [];
 const stepMarkers = [];
+const fogPuffs = [];
 
 let heroRig = null;
 let minionRig = null;
@@ -298,7 +320,7 @@ function buildTabletopDiorama() {
     flame.position.set(ts.x, ts.y + 0.58, ts.z);
     backWallGroup.add(flame);
 
-    const pt = new THREE.PointLight(0xff8c38, 5.5, 11.5, 1.7);
+    const pt = new THREE.PointLight(0xff8a3a, 9.0, 12.5, 1.6);
     pt.position.set(ts.x + (ts.ry ? 0.45 : 0), ts.y + 0.65, ts.z + (ts.ry ? 0 : 0.45));
     backWallGroup.add(pt);
     torchLights.push({ light: pt, flame, baseY: ts.y + 0.58, seed: idx * 2.1 });
@@ -336,7 +358,13 @@ function buildTabletopDiorama() {
       const propsSubGroup = new THREE.Group();
       cellGroup.add(propsSubGroup);
       cellGroup.add(fogTile);
-      cellGroup.userData = { propsSubGroup, fogTile, floorMesh };
+
+      // Low-lying drifting mist over unexplored cells (two counter-rotating layers)
+      const fogPuff = vfx.createFogPuff((gx * 7 + gz * 13) % 17);
+      fogPuff.visible = false;
+      cellGroup.add(fogPuff);
+      fogPuffs.push(fogPuff);
+      cellGroup.userData = { propsSubGroup, fogTile, floorMesh, fogPuff };
 
       if (code === 'W') {
         // Every 'W' cell renders a visible 3D Carved Stone Pillar (zero invisible border walls!)
@@ -345,8 +373,11 @@ function buildTabletopDiorama() {
         propsSubGroup.add(pil);
       } else if (code === 'H') {
         // Sub-grate Glowing Elemental Core (shines up through the open iron grate!)
+        // Radial glow map: bright in the middle, fading at the rim, so it reads as light rising
+        // from a pit under the grate instead of a flat glowing slab.
         const coreMat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color(0x38bdf8).multiplyScalar(2.4)
+          map: vfx.pitGlowTex,
+          color: new THREE.Color(0x38bdf8).multiplyScalar(1.5)
         });
         const coreMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.65), coreMat);
         coreMesh.rotation.x = -Math.PI / 2;
@@ -654,6 +685,7 @@ function revealFog(w, cx, cz, animateRise = true) {
           const tg = tileGroups[nz]?.[nx];
           if (tg && animateRise) {
             tg.userData.fogTile.visible = false;
+            vfx.dissolveFogPuff(tg.userData.fogPuff, gsap);
             tg.userData.floorMesh.visible = true;
             tg.userData.propsSubGroup.visible = true;
             gsap.fromTo(tg.position, { y: -0.9 }, { y: 0, duration: 0.48, ease: 'back.out(1.4)' });
@@ -672,6 +704,7 @@ function syncSceneFromState(instant = false) {
       const exp = world.explored[gz][gx];
       tg.visible = true;
       tg.userData.fogTile.visible = !exp;
+      if (instant || !exp) vfx.setFogPuffVisible(tg.userData.fogPuff, !exp);
       tg.userData.floorMesh.visible = exp;
       tg.userData.propsSubGroup.visible = exp;
       if (instant) tg.position.y = exp ? 0 : -0.18;
@@ -699,7 +732,7 @@ function syncSceneFromState(instant = false) {
   dirLight.color.setHex(isIce ? 0xdbeafe : 0xffedd5);
   vfx.setBiomeAtmosphere(biome);
   hazardCores.forEach((mat) => {
-    mat.color.setHex(isIce ? 0x38bdf8 : 0xff4d12).multiplyScalar(2.4);
+    mat.userData.baseHex = isIce ? 0x38bdf8 : 0xff4d12; // pulsed in animate()
   });
 
   bossIceRig.root.visible = isIce && world.boss.alive && world.explored[world.boss.gz][world.boss.gx];
@@ -808,40 +841,148 @@ function updateReachableStepMarkers() {
 // ============================================================================
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// ---------------------------------------------------------------------------
+// Game feel ("juice"): trauma shake, hit-stop, hit flash, knockback, number pops.
+// All of it is visual only — none of it touches `world` state or turn order.
+// ---------------------------------------------------------------------------
+const REDUCE_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const SHAKE_STRENGTH = REDUCE_MOTION ? 0.3 : 1.0; // accessibility: calmer camera
+const FLASH_ENABLED = !REDUCE_MOTION;
+
+// Trauma-based shake: events ADD trauma, it decays in real time, shake = trauma².
+// Light hits barely nudge the view, crits and boss blows punch, and it always settles.
+const shake = { trauma: 0, t: 0, offset: new THREE.Vector3(), roll: 0 };
+const SHAKE_DECAY = 1.4;       // trauma lost per real second
+const SHAKE_MAX_OFFSET = 0.32; // world units
+const SHAKE_MAX_ROLL = 0.018;  // radians
+
+function addTrauma(amount) {
+  shake.trauma = Math.min(1, shake.trauma + amount);
+}
+
+// Kept for the existing call sites: old 0.18–0.36 intensities map onto the trauma tiers.
 function shakeCamera(intensity = 0.25) {
-  const orig = controls.target.clone();
+  addTrauma(intensity * 2);
+}
+
+const _camRight = new THREE.Vector3();
+const _camUp = new THREE.Vector3();
+// Called after OrbitControls.update(); the loop has already removed last frame's offset, so the
+// controls never see (or accumulate) the shake. Returns true when there is an offset to apply.
+function updateCameraShake(realDt) {
+  shake.roll = 0;
+  if (shake.trauma <= 0) return false;
+
+  shake.trauma = Math.max(0, shake.trauma - SHAKE_DECAY * realDt);
+  shake.t += realDt * 30;
+  const amt = shake.trauma * shake.trauma * SHAKE_STRENGTH;
+  // Summed sines at unrelated rates: a smooth shudder, not per-frame random buzz.
+  const ox = Math.sin(shake.t * 1.7) * 0.6 + Math.sin(shake.t * 3.1) * 0.4;
+  const oy = Math.sin(shake.t * 2.3) * 0.6 + Math.sin(shake.t * 4.3) * 0.4;
+  _camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  _camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+  shake.offset
+    .addScaledVector(_camRight, ox * SHAKE_MAX_OFFSET * amt)
+    .addScaledVector(_camUp, oy * SHAKE_MAX_OFFSET * amt);
+  shake.roll = Math.sin(shake.t * 1.1) * SHAKE_MAX_ROLL * amt;
+  return true;
+}
+
+// Hit-stop: freeze skeletal animation + particles for a few frames on impact.
+// Only the newest call restores time, so two hits 30 ms apart never cut each other short.
+let gameTimeScale = 1;
+let hitStopId = 0;
+function hitStop(duration = 0.06, slow = 0.04) {
+  const myId = ++hitStopId;
+  gameTimeScale = slow;
+  setTimeout(() => {               // real time: keeps running while the game is slowed
+    if (myId === hitStopId) gameTimeScale = 1;
+  }, duration * 1000);
+}
+
+// Brief emissive flash on every lit material of a rig (skips the enchanted blades and
+// unlit glow meshes, which own their own emissive state).
+function flashRig(rig, hex = 0xffffff, ms = 90) {
+  if (!FLASH_ENABLED || !rig) return;
+  if (!rig._flashMats) {
+    rig._flashMats = new Set();
+    rig.model.traverse((m) => {
+      if (m.isMesh && m.material?.emissive && !knightSwordMats.includes(m.material)) {
+        rig._flashMats.add(m.material);
+      }
+    });
+  }
+  if (!rig._flashTimer) {
+    rig._flashOrig = new Map();
+    rig._flashMats.forEach((mat) => {
+      rig._flashOrig.set(mat, { color: mat.emissive.getHex(), intensity: mat.emissiveIntensity });
+    });
+  } else {
+    clearTimeout(rig._flashTimer);
+  }
+  rig._flashMats.forEach((mat) => {
+    mat.emissive.setHex(hex);
+    mat.emissiveIntensity = 0.55; // enough to read through bloom without blowing the model out
+  });
+  rig._flashTimer = setTimeout(() => {
+    rig._flashOrig.forEach((o, mat) => {
+      mat.emissive.setHex(o.color);
+      mat.emissiveIntensity = o.intensity;
+    });
+    rig._flashTimer = null;
+  }, ms);
+}
+
+// Visual-only knockback: nudges the model inside its root, then springs back to rest.
+const _kb = new THREE.Vector3();
+function knockback(targetRig, fromPos, dist = 0.28) {
+  if (!targetRig) return;
+  _kb.copy(targetRig.root.position).sub(fromPos).setY(0);
+  if (_kb.lengthSq() < 1e-6) return;
+  _kb.normalize().multiplyScalar(dist);
+  const local = targetRig.root.worldToLocal(targetRig.root.position.clone().add(_kb));
   gsap.fromTo(
-    controls.target,
-    { x: orig.x + (Math.random() - 0.5) * intensity, y: orig.y + intensity * 0.5 },
-    { x: 0, y: 0.6, z: 0, duration: 0.32, ease: 'elastic.out(1.2, 0.4)' }
+    targetRig.model.position,
+    { x: local.x, z: local.z },
+    { x: 0, z: 0, duration: 0.32, ease: 'power3.out', overwrite: true }
   );
 }
 
-function spawn3DFloatingNumber(worldPos, text, colorHex) {
+// Landing squash & stretch on the hero after each step (small tier: no shake on footsteps).
+function landSquash(rig) {
+  gsap.fromTo(
+    rig.root.scale,
+    { x: 1.07, y: 0.9, z: 1.07 },
+    { x: 1, y: 1, z: 1, duration: 0.24, ease: 'back.out(2.6)', overwrite: true }
+  );
+}
+
+// Damage numbers pop with overshoot, then rise, drift sideways and fade, so stacked hits fan out.
+function spawn3DFloatingNumber(worldPos, text, colorHex, opts = {}) {
   const v = worldPos.clone();
   v.y += 2.2;
   v.project(camera);
   if (v.z > 1) return;
   const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
   const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+  const big = Boolean(opts.big);
 
   const el = document.createElement('div');
-  el.className = 'absolute font-bold text-sm tracking-wide pointer-events-none select-none';
+  el.className = 'absolute font-fantasy font-bold tracking-wide pointer-events-none select-none whitespace-nowrap';
   el.style.left = `${sx}px`;
   el.style.top = `${sy}px`;
-  el.style.transform = 'translate(-50%, -50%) scale(0.75)';
+  el.style.fontSize = big ? '1.45rem' : '0.95rem';
   el.style.color = colorHex;
-  el.style.textShadow = '0 2px 10px rgba(0,0,0,0.95)';
-  el.style.transition = 'all 0.78s cubic-bezier(0.16, 1, 0.3, 1)';
+  el.style.textShadow = `0 2px 0 rgba(0,0,0,0.9), 0 0 14px ${colorHex}66, 0 4px 14px rgba(0,0,0,0.95)`;
   el.textContent = text;
   document.getElementById('float-layer').appendChild(el);
 
-  requestAnimationFrame(() => {
-    el.style.top = `${sy - 48}px`;
-    el.style.transform = 'translate(-50%, -50%) scale(1.08)';
-    el.style.opacity = '0';
-  });
-  setTimeout(() => el.remove(), 800);
+  const drift = (Math.random() - 0.5) * 56;
+  gsap.set(el, { xPercent: -50, yPercent: -50, scale: 0.35, opacity: 1 });
+  gsap.timeline({ onComplete: () => el.remove() })
+    .to(el, { scale: big ? 1.3 : 1.05, duration: 0.18, ease: 'back.out(3)' })
+    .to(el, { scale: big ? 1.1 : 1, duration: 0.12, ease: 'power1.out' })
+    .to(el, { y: big ? -70 : -52, x: drift, opacity: 0, duration: 0.75, ease: 'power2.out' }, '-=0.02');
 }
 
 async function triggerVictoryFinale() {
@@ -956,6 +1097,7 @@ async function executePlayerStep(dx, dz) {
       duration: 0.28,
       ease: 'power2.out'
     });
+    landSquash(heroRig);
     heroRig.fadeTo(heroRig.defaultIdle, 0.16, true);
     revealFog(world, nx, nz, true);
 
@@ -997,6 +1139,7 @@ async function executePlayerStep(dx, dz) {
       world.hero.hp = Math.max(1, world.hero.hp - 8);
       heroRig.fadeTo('Hit_A', 0.08, false);
       shakeCamera(0.22);
+      flashRig(heroRig, biome === 'ice' ? 0x7dd3fc : 0xff7a2e);
       vfx.burstSparks(heroRig.root.position.clone().setY(0.3), biome === 'ice' ? 0x38bdf8 : 0xff5a14, 18, 3.4);
       spawn3DFloatingNumber(heroRig.root.position, '-8 地形陷阱', '#fb923c');
       await sleep(220);
@@ -1069,9 +1212,12 @@ async function animateHeroAttack(targetData, targetRig, isBoss) {
   }
   targetData.hp = Math.max(0, targetData.hp - rem);
 
-  shakeCamera(isCrit ? 0.36 : 0.22);
-  vfx.burstSparks(tPos.clone().setY(1.0), slashHex, 30, 4.8);
-  spawn3DFloatingNumber(tPos, `${isCrit ? '暴击 ' : ''}-${rem}`, isCrit ? '#fde047' : '#fb7185');
+  shakeCamera(isCrit ? 0.36 : 0.2);
+  hitStop(isCrit ? 0.12 : 0.055);
+  flashRig(targetRig);
+  knockback(targetRig, heroRig.root.position, isCrit ? 0.42 : 0.26);
+  vfx.burstSparks(tPos.clone().setY(1.0), slashHex, isCrit ? 40 : 26, isCrit ? 5.6 : 4.8);
+  spawn3DFloatingNumber(tPos, `${isCrit ? '暴击 ' : ''}-${rem}`, isCrit ? '#fde047' : '#fb7185', { big: isCrit });
 
   if (enchants.vamp && rem > 0) {
     const heal = Math.max(3, Math.round(rem * 0.28));
@@ -1082,6 +1228,8 @@ async function animateHeroAttack(targetData, targetRig, isBoss) {
 
   if (targetData.hp <= 0) {
     targetData.alive = false;
+    addTrauma(isBoss ? 0.55 : 0.3);
+    hitStop(isBoss ? 0.15 : 0.09);
     targetRig.fadeTo('Death_C_Skeletons', 0.12, false);
     vfx.spawnShockwaveRing(tPos, 0xfacc15, 2.2, gsap);
     vfx.burstSparks(tPos.clone().setY(0.9), 0xfacc15, 42, 5.5);
@@ -1127,6 +1275,9 @@ async function runEnemyPhase() {
       world.hero.hp = Math.max(0, world.hero.hp - m.atk);
       heroRig.fadeTo('Hit_A', 0.08, false);
       shakeCamera(0.18);
+      hitStop(0.05);
+      flashRig(heroRig, 0xff3b3b);
+      knockback(heroRig, minionRig.root.position, 0.2);
       vfx.burstSparks(heroRig.root.position.clone().setY(0.9), 0xf87171, 16, 3.6);
       spawn3DFloatingNumber(heroRig.root.position, `-${m.atk}`, '#f87171');
       await sleep(240);
@@ -1192,10 +1343,13 @@ async function runEnemyPhase() {
         sfx.slash(true, true);
         world.hero.hp = Math.max(0, world.hero.hp - b.atk);
         heroRig.fadeTo(world.hero.hp <= 0 ? 'Death_A' : 'Hit_A', 0.08, false);
-        shakeCamera(0.32);
+        shakeCamera(0.34);
+        hitStop(0.09);
+        flashRig(heroRig, 0xff3b3b);
+        knockback(heroRig, activeBossRig.root.position, 0.34);
         vfx.spawnSlashArc(activeBossRig.root.position, b.facing, biome === 'ice' ? 0x38bdf8 : 0xff451a, gsap);
         vfx.burstSparks(heroRig.root.position.clone().setY(1.0), 0xef4444, 26, 4.5);
-        spawn3DFloatingNumber(heroRig.root.position, `-${b.atk}`, '#ef4444');
+        spawn3DFloatingNumber(heroRig.root.position, `-${b.atk}`, '#ef4444', { big: true });
         await sleep(340);
       } else if (dist <= 4) {
         const moved = stepUnitGrid(b);
@@ -1247,7 +1401,9 @@ function stepUnitGrid(u) {
 // ============================================================================
 function setBanner(txt) {
   const el = document.getElementById('toast-banner');
-  if (el) el.textContent = txt;
+  if (!el || el.textContent === txt) return;
+  el.textContent = txt;
+  gsap.fromTo(el, { scale: 0.94, opacity: 0.55 }, { scale: 1, opacity: 1, duration: 0.28, ease: 'back.out(2.2)', overwrite: true });
 }
 
 function syncHUD() {
@@ -1569,10 +1725,18 @@ function animate() {
   const dt = Math.min(0.05, clock.getDelta());
   const elapsed = clock.elapsedTime;
 
+  const gdt = dt * gameTimeScale; // hit-stop slows animation + particles, never the camera
+
+  camera.position.sub(shake.offset); // undo last frame's shake before OrbitControls runs
+  shake.offset.set(0, 0, 0);
   controls.update();
+  if (updateCameraShake(dt)) {
+    camera.position.add(shake.offset);
+    camera.rotateZ(shake.roll);       // OrbitControls re-aims next frame, so roll never sticks
+  }
 
   if (heroRig) {
-    heroRig.update(dt);
+    heroRig.update(gdt);
     if (heroVampRing.visible) heroVampRing.rotation.y = elapsed * 1.6;
 
     // Live Crackling 3D Lightning Arcs around Knight's Sword
@@ -1595,9 +1759,9 @@ function animate() {
     }
   }
 
-  if (minionRig) minionRig.update(dt);
-  if (bossIceRig) bossIceRig.update(dt);
-  if (bossLavaRig) bossLavaRig.update(dt);
+  if (minionRig) minionRig.update(gdt);
+  if (bossIceRig) bossIceRig.update(gdt);
+  if (bossLavaRig) bossLavaRig.update(gdt);
 
   // Orbiting Boss Arcane Shield Crystals
   if (bossShieldGroup.visible && activeBossRig) {
@@ -1626,12 +1790,19 @@ function animate() {
   // Flickering Wall Torch Flames & Lights
   torchLights.forEach((tl) => {
     const f = 1.0 + Math.sin(elapsed * 11 + tl.seed) * 0.16 + Math.cos(elapsed * 17 + tl.seed) * 0.08;
-    tl.light.intensity = 5.2 * f;
+    tl.light.intensity = 9.0 * f;
     tl.flame.scale.set(0.9 + f * 0.12, 0.85 + f * 0.35, 0.9 + f * 0.12);
     tl.flame.position.y = tl.baseY + (f - 1) * 0.08;
   });
 
-  vfx.update(dt, elapsed, biome);
+  // Breathing elemental glow under the trap grates
+  const pulse = 1.35 + Math.sin(elapsed * 2.6) * 0.45;
+  hazardCores.forEach((mat) => {
+    mat.color.setHex(mat.userData.baseHex ?? 0x38bdf8).multiplyScalar(pulse);
+  });
+
+  vfx.updateFogPuffs(fogPuffs, elapsed, biome);
+  vfx.update(gdt, elapsed, biome);
   composer.render();
 }
 

@@ -83,10 +83,55 @@ export function createSlashGradientTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+// Soft, lumpy mist texture: many overlapping radial blobs inside a round falloff.
+export function createMistTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = rnd() * 60;
+    const x = 128 + Math.cos(a) * d;
+    const y = 128 + Math.sin(a) * d;
+    const r = 34 + rnd() * 46;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.16)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+// Square glow for the trap pits: fills the grate opening, brightest in the centre,
+// never fully black at the corners so the hole still reads as lit from below.
+export function createPitGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 92);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0.12)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+const MIST_TINT = { ice: 0x51637d, lava: 0x5c3328 };
+
 export class VFXManager {
   constructor(scene) {
     this.scene = scene;
+    this.mistTex = createMistTexture();
+    this.mistGeo = new THREE.PlaneGeometry(3.6, 3.6);
+    this.mistGeo.rotateX(-Math.PI / 2);
     this.glowTex = createRadialGlowTexture();
+    this.pitGlowTex = createPitGlowTexture();
     this.runeTex = createMagicCircleTexture();
     this.slashTex = createSlashGradientTexture();
     this.sparks = [];
@@ -144,6 +189,67 @@ export class VFXManager {
       side: THREE.DoubleSide
     });
     return new THREE.Mesh(geo, mat);
+  }
+
+  // ---- Fog of war mist ---------------------------------------------------------------
+  createFogPuff(seed = 0) {
+    const group = new THREE.Group();
+    [0.32, 0.62].forEach((y, layer) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: this.mistTex,
+        color: MIST_TINT.ice,
+        transparent: true,
+        opacity: layer === 0 ? 0.5 : 0.3,
+        depthWrite: false
+      });
+      const m = new THREE.Mesh(this.mistGeo, mat);
+      m.position.y = y;
+      m.rotation.y = seed * 0.9 + layer * 1.7;
+      m.renderOrder = 2;
+      m.userData.baseOpacity = mat.opacity;
+      m.userData.spin = (layer === 0 ? 0.06 : -0.09) * (seed % 2 ? 1 : -1);
+      group.add(m);
+    });
+    group.userData.seed = seed;
+    return group;
+  }
+
+  setFogPuffVisible(puff, visible) {
+    if (!puff) return;
+    puff.visible = visible;
+    if (visible) {
+      puff.scale.setScalar(1);
+      puff.position.y = 0;
+      puff.children.forEach((m) => { m.material.opacity = m.userData.baseOpacity; });
+    }
+  }
+
+  dissolveFogPuff(puff, gsap) {
+    if (!puff || !puff.visible) return;
+    gsap.to(puff.scale, { x: 1.45, y: 1, z: 1.45, duration: 0.7, ease: 'power2.out' });
+    gsap.to(puff.position, { y: 0.55, duration: 0.7, ease: 'power2.out' });
+    puff.children.forEach((m, i) => {
+      gsap.to(m.material, {
+        opacity: 0,
+        duration: 0.6,
+        delay: i * 0.05,
+        ease: 'power1.in',
+        onComplete: () => { if (i === puff.children.length - 1) puff.visible = false; }
+      });
+    });
+  }
+
+  updateFogPuffs(puffs, time, biome) {
+    const tint = MIST_TINT[biome] ?? MIST_TINT.ice;
+    for (const puff of puffs) {
+      if (!puff.visible) continue;
+      const s = puff.userData.seed;
+      puff.children.forEach((m, layer) => {
+        m.rotation.y += m.userData.spin * 0.016;
+        m.position.y = (layer ? 0.62 : 0.32) + Math.sin(time * 0.7 + s + layer) * 0.04;
+        if (m.material.color.getHex() !== tint) m.material.color.setHex(tint);
+      });
+    }
   }
 
   burstSparks(worldPos, colorHex, count = 26, speed = 4.2) {
