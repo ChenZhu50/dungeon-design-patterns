@@ -1,0 +1,31 @@
+name: ❓ 学习求助 / Learning question
+description: 跟着课程卡住了，或 AI 导师的表现不符合预期 · Stuck on the course, or the AI mentor misbehaves
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        卡在某一关时，先试试对 AI 导师说「给我一个提示」——它有三级提示阶梯。还是不行再来这里。
+        Tip: ask your AI mentor for a hint first; it has a 3-tier hint ladder.
+  - type: input
+    id: week
+    attributes:
+      label: 周次与 Gate / Week and Gate
+      placeholder: "Week 1 · Gate 3"
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: 使用的 AI 编程工具 / AI coding tool
+      placeholder: "Claude Code / Cursor / Codex / Antigravity / Copilot …"
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 遇到的情况 / What's going on
+      description: 你做了什么、AI 导师说了什么、你期望它怎么做。可以贴关键对话片段。
+    validations:
+      required: true

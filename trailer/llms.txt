@@ -1,0 +1,41 @@
+# Dungeon Design Patterns
+
+> An open-source, AI-mentor-driven Kotlin course for learning design patterns, based on the Chinese book 《大话设计模式》 (Big Talk Design Patterns, by Cheng Jie). Over 5 weeks the learner builds a 3D dungeon tactics RPG (Three.js + KayKit GLB frontend, Kotlin + Ktor backend) and learns 16 game-native design patterns plus 5 OOP principles. An AI coding agent plays the mentor "大鸟" (Big Bird): it hands out deliberately bad starter code and failing JUnit 5 tests, gives graded hints, and never writes the target pattern for the learner. MIT licensed; 3D assets are CC0.
+
+Key facts:
+
+- Primary language of the docs: Simplified Chinese; English README available. The course runs in English if the learner speaks English to the agent.
+- Live playable trailer (static, GitHub Pages): https://chenzhu50.github.io/dungeon-design-patterns/
+- Run locally (Node.js 18+, no npm install): `git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon-design-patterns && node trailer/server.mjs` then open http://localhost:8766
+- Start the course: open the repo in an AI coding tool (Claude Code, Cursor, Codex, Copilot, Antigravity) and say "大鸟你好，Week 1 的书我看完了，我们开始 Week 1 吧！" Needs JDK 17+.
+- Patterns: Simple Factory, Strategy, Decorator, Chain of Responsibility (Week 1); Abstract Factory, Builder, Prototype (Week 2); Flyweight, Composite, Iterator (Week 3); Bridge, State, Observer (Week 4); Command, Memento, Interpreter (Week 5).
+- `trailer/` is a frozen full-feature demo and the only GitHub Pages source; `dungeon-3d-showcase/` is the course frontend the agent upgrades each week.
+- Rules for AI agents live in AGENTS.md. Agents must read PROGRESS.md first, read only the current week's curriculum file, and must not write the learner's pattern code in `com.dungeon.core`.
+
+## Docs
+
+- [README (中文)](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/README.md): overview, quick start, roadmap, FAQ
+- [README (English)](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/README.en.md): English overview, quick start, FAQ
+- [Configuration & API reference](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/docs/CONFIGURATION.md): commands, ports, `PORT` env var, controls, weapon/rune numbers, `/api/state` and `/api/action` JSON protocol
+- [Architecture spec](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/docs/ARCHITECTURE_SPEC.md): JDK detection, Gradle layout, Ktor single-port design, full JSON examples
+- [3D asset manifest](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/docs/3D_ASSET_MANIFEST.md): KayKit GLB models, sizes, weapon nodes, animation clip names
+- [Course plan](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/COURSE_PLAN.md): 5-week syllabus with book chapters
+
+## AI mentor
+
+- [AGENTS.md](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/AGENTS.md): mentor persona, no-spoon-feeding rules, 3-tier hint ladder, 5-Gate weekly protocol
+- [PROGRESS.md](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/PROGRESS.md): current week and gate; read first in every session
+- [Week 1 curriculum](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/curriculum/week-01-weapons.md): weapons, runes and damage chain (Factory, Strategy, Decorator, Chain of Responsibility)
+- [start-week skill](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/.agents/skills/start-week/SKILL.md): how the agent opens a week
+- [review-week skill](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/.agents/skills/review-week/SKILL.md): how the agent reviews and closes a week
+
+## Project
+
+- [CHANGELOG](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/CHANGELOG.md): release history
+- [CONTRIBUTING](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/CONTRIBUTING.md): how to contribute; do not PR course homework
+- [SECURITY](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/SECURITY.md): how to report vulnerabilities
+
+## Optional
+
+- [Releases](https://github.com/ChenZhu50/dungeon-design-patterns/releases)
+- [LICENSE (MIT)](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/LICENSE)

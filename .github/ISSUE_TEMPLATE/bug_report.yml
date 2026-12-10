@@ -1,0 +1,64 @@
+name: 🐛 Bug 报告 / Bug report
+description: 预告片、课程演进端或本地服务器出现问题 · Something in the trailer, showcase or local server is broken
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈！提交前请先看看 README 的「常见问题 / 故障排查」，也许已经有答案。
+        Thanks! Please check the FAQ / Troubleshooting section in the README first.
+  - type: dropdown
+    id: where
+    attributes:
+      label: 出问题的部分 / Where
+      options:
+        - 在线预告片 (GitHub Pages)
+        - 本地预告片 trailer/ (8766)
+        - 课程演进端 dungeon-3d-showcase/ (8765)
+        - Kotlin dungeon-server（课程中生成）
+        - 文档 / 教案
+        - 其他 / Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 实际看到的现象，最好附截图或录屏。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: |
+        1. 打开 …
+        2. 按 B 打开背包，把烈焰符文拖到双刃上
+        3. 看到 …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望的结果 / Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: 浏览器控制台或终端报错 / Console or terminal output
+      description: 按 F12 打开控制台，复制红色报错。
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: 环境 / Environment
+      placeholder: "Windows 11 · Chrome 131 · 1920×1080 · Node 20 · JDK 17"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或 commit / Version or commit
+      placeholder: "v0.1.0 或 git rev-parse --short HEAD 的输出"
