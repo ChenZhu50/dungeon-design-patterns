@@ -207,7 +207,7 @@ dungeon-design-patterns/
 
 ## 🤝 Contributing
 
-Bug reports, curriculum fixes and course ideas are welcome. Please read [CONTRIBUTING](./CONTRIBUTING.en.md) first (**don't open PRs with your own course homework**). See [CHANGELOG](./CHANGELOG.md) for releases and [SECURITY](./SECURITY.md) for reporting vulnerabilities.
+Two kinds of help are most wanted: **bonus levels** that bring the remaining patterns (Factory Method, Proxy, Visitor and more) into the game (see [`curriculum/bonus/`](./curriculum/bonus/README.md)), and **weekly reference and community solutions** on the `solutions` branch. Bug reports, curriculum fixes and translations are welcome too. See [CONTRIBUTING](./CONTRIBUTING.en.md#where-to-help) (**don't open PRs with your course homework against `master`**). See [CHANGELOG](./CHANGELOG.md) for releases and [SECURITY](./SECURITY.md) for reporting vulnerabilities.
 
 ---
 

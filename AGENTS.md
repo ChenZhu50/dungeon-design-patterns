@@ -70,3 +70,5 @@ description: 《大话设计模式》Kotlin 3D 地下城战棋实战课程最高
 3. [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md) —— 跨平台 JDK 17+ 自动探测、Gradle Kotlin 配置模板、前后端解耦 JSON 状态协议。
 4. [`docs/3D_ASSET_MANIFEST.md`](./docs/3D_ASSET_MANIFEST.md) —— 本地已就绪的 16 个 KayKit `.glb` 3D 模型的尺寸、子节点武器控制、骨骼挂载槽位与动画片段全字典。
 5. `curriculum/week-01-*.md` ~ `curriculum/week-05-*.md` —— 每周详细教案（**只读当前周，严禁跨周剧透**）。
+6. `curriculum/bonus/` —— 社区共建的番外关卡（工厂方法、代理、访问者等）。**只在用户主动要求某一关、且已学完该关「前置周次」时读取，且只读那一关**；按与主线相同的 5-Gate 协议带学。
+7. `solutions` 分支 —— 每周官方标答与社区解法。**严禁在用户通过当周 Gate 5 之前读取**；只有用户通过了当周 Gate 5，或明确说「给我看标答」时，才可用 `git show origin/solutions:solutions/week-0X/...` 读取**当周**内容来对照讲解，绝不读取后续周次。

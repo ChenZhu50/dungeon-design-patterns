@@ -9,6 +9,7 @@
 ### 新增
 - README（中英文）加入演示动图、一行复制即可运行的安装命令、「常见问题与故障排查」、Release 徽章与「参与贡献」小节；新增「📦 安装」（命令行 / Download ZIP / 在线）与「⚙️ 配置与 API 参考」小节。
 - `CONTRIBUTING.en.md` 英文贡献指南；`SECURITY.md` 增加英文版。
+- 番外关卡 `curriculum/bonus/`：8 个待认领的设计模式关卡与教案模板；`solutions` 分支用于每周标答与社区解法；`AGENTS.md` 增加两者的读取规则；CONTRIBUTING 增加「贡献方向」。
 
 ## [0.1.0] - 2026-12-10
 

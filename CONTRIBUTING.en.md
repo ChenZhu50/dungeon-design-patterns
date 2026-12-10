@@ -10,15 +10,45 @@ Thanks for helping make this course better! First a few things that make this re
 - **Please don't open PRs with your homework (your Kotlin implementation under `dungeon-server/`).** That is your own learning work: keep it in your fork and tag your own milestones when the mentor prompts you.
 - `AGENTS.md` defines the mentor's persona and the 5-Gate protocol. Changing it affects every learner, so please open an issue to discuss before sending a change.
 
-## Contributions we welcome
+## Where to help
+
+Want to help but don't know where to start? Pick one below. Each kind has labeled issues; [filter by `help wanted`](https://github.com/ChenZhu50/dungeon-design-patterns/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) to see them all.
+
+### 🧩 1. Build a bonus level that brings a new pattern into the game (most wanted)
+
+The 5-week main track covers 16 patterns. Eight are still missing: **Factory Method, Template Method, Facade, Proxy, Adapter, Singleton, Mediator, Visitor**. Each level is one pattern plus one new mechanic, e.g. Proxy as fog of war, Mediator as linked traps and doors.
+
+- You only write **one lesson file**: the Gate 1 question, Gate 2 bad code + new requirement + failing tests, the three-tier hints, the 3D change the AI mentor should make, and the Gate 5 review. No frontend code needed.
+- The level list, suggested mechanics and the lesson template are in [`curriculum/bonus/`](./curriculum/bonus/README.md) (Chinese; English lessons are welcome too).
+- Claim a level by commenting on its [`new-level`](https://github.com/ChenZhu50/dungeon-design-patterns/issues?q=is%3Aissue+is%3Aopen+label%3Anew-level) issue so two people don't build the same one. Ideas outside the list are welcome.
+
+### 📝 2. Weekly reference solutions and community solutions (`help wanted`)
+
+Each week's exercise is the Gate 2 bad code and failing tests in `curriculum/week-0X-*.md`. Send your solution so later learners have something to compare against once they're done.
+
+- **Solutions never go on `master`.** When a learner opens the repo in an AI tool, the mentor can read every file on `master`, so a solution there hands it the answer. Solutions live on the [`solutions`](https://github.com/ChenZhu50/dungeon-design-patterns/tree/solutions) branch, and `AGENTS.md` only lets the AI read a week's solutions after the learner passes that week's Gate 5 or explicitly asks, and only that week.
+- Layout:
+  - `solutions/week-0X/official/`: the maintainer's reference solution, published after finishing that week.
+  - `solutions/week-0X/community/<your-github-id>/`: community solutions, one folder per person.
+- A solution contains the refactored `src/main` and `src/test` (that week's tests all green) plus a `README.md` explaining the approach, the trade-offs, and how it differs from other solutions. Kotlin is required; a Java version is optional.
+- Open the PR against the **`solutions` base branch**, not `master`.
+- Progress is tracked in the issue labeled `solution`.
+
+### 🌏 3. Translation, other languages, AI tool support
+
+| Area | Notes |
+| :--- | :--- |
+| English curriculum | `curriculum/` is Chinese only. Start with Week 1 as `week-01-weapons.en.md`; a good first contribution |
+| Other languages | The course defaults to Kotlin. Java / Python / TypeScript versions of the Gate 2 starter code and tests are welcome |
+| AI tool support | Check that `AGENTS.md` works in Cursor, Gemini CLI, Windsurf and others, and add their rule files (e.g. `.cursor/rules`) |
+
+### 🐛 4. Bugs and fixes
 
 | Type | Examples |
 | :--- | :--- |
-| 🐛 Bugs | Trailer errors, keys that do nothing, UI overlapping at some resolution, local server fails to start |
-| 📚 Curriculum fixes | Typos in `curriculum/`, chapters that don't match *Big Talk Design Patterns* (《大话设计模式》), ambiguous test descriptions |
-| 🤖 AI tool support | Reproductions and fixes when an AI coding tool (Cursor / Codex / Copilot / Antigravity …) doesn't load `AGENTS.md` correctly |
-| 🌏 Translation | Places where `README.en.md` or this file drift from the Chinese versions |
-| 💡 Course ideas | A more natural way to fit a pattern into the game (please open an issue first) |
+| Bugs | Trailer errors, keys that do nothing, UI overlapping at some resolution, local server fails to start |
+| Curriculum fixes | Typos in `curriculum/`, chapters that don't match *Big Talk Design Patterns* (《大话设计模式》), ambiguous test descriptions |
+| Docs in sync | Places where `README.en.md` or this file drift from the Chinese versions |
 
 ## How to submit
 

@@ -27,7 +27,8 @@
 | `trailer/` | 冻结的公开预告片，GitHub Pages 只部署它。**除非用户明确要求，不要修改。** 修改脚本时把所有 `?v=N` 加 1。 |
 | `dungeon-3d-showcase/` | 随课程每周演进的 3D 前端，Gate 4 只改这里。 |
 | `com.dungeon.core` | 纯领域逻辑，禁止出现 `AnimClip`、`ThreeJs`、`HexColor` 等前端词汇。 |
-| `curriculum/` | 每周教案相互隔离。 |
+| `curriculum/` | 每周教案相互隔离。`curriculum/bonus/` 番外关卡只在学习者主动要求、且学完前置周次后读取。 |
+| `solutions` 分支 | 每周标答。学习者通过当周 Gate 5 或明确要求之前**不要读取**，读取时只读当周。 |
 
 ## 构建与运行
 

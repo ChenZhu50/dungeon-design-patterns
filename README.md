@@ -206,7 +206,7 @@ dungeon-design-patterns/
 
 ## 🤝 参与贡献
 
-欢迎提交 Bug、教案勘误和课程建议，请先阅读 [CONTRIBUTING](./CONTRIBUTING.md)（**请不要把自己的课程作业 PR 到本仓库**）。版本变更见 [CHANGELOG](./CHANGELOG.md)，安全问题见 [SECURITY](./SECURITY.md)。
+最欢迎的两类贡献：**做番外关卡**，把工厂方法、代理、访问者等还没覆盖的设计模式做进游戏（见 [`curriculum/bonus/`](./curriculum/bonus/README.md)）；**提交每周标答与社区解法**（放在 `solutions` 分支）。也欢迎 Bug、教案勘误和翻译。具体做法见 [CONTRIBUTING](./CONTRIBUTING.md#贡献方向)（**请不要把自己的课程作业 PR 到 `master`**）。版本变更见 [CHANGELOG](./CHANGELOG.md)，安全问题见 [SECURITY](./SECURITY.md)。
 
 ---
 
