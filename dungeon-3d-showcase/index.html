@@ -112,11 +112,13 @@
     .biome-card[data-active="true"] .biome-here { visibility: visible; }
 
     /* Event banner: centred in the top row when there is room, otherwise drops under the unit frames */
-    #banner-wrap { top: 1rem; max-width: calc(100vw - 2 * 560px); }
-    #toast-banner { white-space: nowrap; }
-    @media (max-width: 1500px) {
-      #banner-wrap { top: 112px; max-width: calc(100vw - 2rem); }
-      #toast-banner { white-space: normal; }
+    #top-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1rem; row-gap: .6rem; align-items: start; }
+    #top-row .top-left { grid-column: 1; grid-row: 1; }
+    #top-row .top-right { grid-column: 3; grid-row: 1; }
+    #banner-wrap { grid-column: 2; grid-row: 1; }
+    #toast-banner { text-wrap: balance; max-width: 40rem; }
+    @media (max-width: 1180px) {             /* too little room in the middle: banner gets its own row */
+      #banner-wrap { grid-column: 1 / -1; grid-row: 2; }
     }
 
     /* Screen stack overlays */
@@ -153,8 +155,11 @@
        =================================================================== -->
   <div id="hud" class="pointer-events-none fixed inset-0 z-20 hud-root">
 
+    <!-- TOP ROW: frames | event banner | zone + meta. A 3-column grid, so the banner only ever
+         uses the free space between the side groups and cannot overlap them. -->
+    <div id="top-row" class="absolute top-4 left-4 right-4">
     <!-- TOP-LEFT: unit frames -->
-    <div class="absolute top-4 left-4 flex flex-wrap items-start gap-3">
+    <div class="top-left flex flex-wrap items-start gap-3">
       <div class="pointer-events-auto rpg-panel rounded-xl px-3.5 py-2.5 min-w-[220px]">
         <div class="flex items-center justify-between gap-3 mb-1.5">
           <div class="flex items-center gap-1.5">
@@ -204,14 +209,14 @@
     </div>
 
     <!-- TOP-CENTER: event banner -->
-    <div id="banner-wrap" class="absolute left-1/2 -translate-x-1/2 flex justify-center">
+    <div id="banner-wrap" class="flex justify-center min-w-0">
       <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 hud-small font-medium tracking-wide text-amber-100/90 text-center">
         WASD 或点击发光石砖移动 · Esc 查看全部操作
       </div>
     </div>
 
     <!-- TOP-RIGHT: where am I (zone) + the two meta buttons -->
-    <div class="absolute top-4 right-4 flex items-start gap-2">
+    <div class="top-right flex items-start justify-end gap-2">
       <div class="pointer-events-auto relative">
         <button id="zone-badge" onclick="uiActions.toggleBiomePicker()" aria-haspopup="dialog" aria-expanded="false"
                 class="hud-btn rpg-panel rounded-xl pl-3 pr-2.5 py-2 flex items-center gap-2 text-left">
@@ -246,6 +251,8 @@
         <i data-lucide="settings" class="w-5 h-5"></i><span class="keycap">Esc</span>
       </button>
     </div>
+
+    </div><!-- /top-row -->
 
     <!-- BOTTOM-LEFT: the hero's loadout — weapon (Strategy) + socketed runes (Decorator) -->
     <div class="absolute bottom-4 left-4 pointer-events-auto rpg-panel rounded-2xl px-4 pt-2.5 pb-3 flex items-end gap-4">
