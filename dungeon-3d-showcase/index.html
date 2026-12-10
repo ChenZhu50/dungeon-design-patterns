@@ -111,6 +111,14 @@
     .biome-here { margin-left: auto; padding: 1px 8px; border-radius: 9999px; background: rgba(0,0,0,.35); visibility: hidden; }
     .biome-card[data-active="true"] .biome-here { visibility: visible; }
 
+    /* Event banner: centred in the top row when there is room, otherwise drops under the unit frames */
+    #banner-wrap { top: 1rem; max-width: calc(100vw - 2 * 560px); }
+    #toast-banner { white-space: nowrap; }
+    @media (max-width: 1500px) {
+      #banner-wrap { top: 112px; max-width: calc(100vw - 2rem); }
+      #toast-banner { white-space: normal; }
+    }
+
     /* Screen stack overlays */
     .screen { background: rgba(4,7,15,.62); backdrop-filter: blur(5px); }
     .screen.open { display: flex; }
@@ -196,8 +204,8 @@
     </div>
 
     <!-- TOP-CENTER: event banner -->
-    <div class="absolute top-4 left-1/2 -translate-x-1/2 flex justify-center">
-      <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 hud-small font-medium tracking-wide text-amber-100/90 whitespace-nowrap">
+    <div id="banner-wrap" class="absolute left-1/2 -translate-x-1/2 flex justify-center">
+      <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 hud-small font-medium tracking-wide text-amber-100/90 text-center">
         WASD 或点击发光石砖移动 · Esc 查看全部操作
       </div>
     </div>
