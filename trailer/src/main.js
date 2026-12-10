@@ -9,8 +9,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
-import { VFXManager } from './vfx.js';
-import { sfx } from './sfx.js';
+import { VFXManager } from './vfx.js?v=6';
+import { sfx } from './sfx.js?v=6';
 
 const gsap = window.gsap;
 
