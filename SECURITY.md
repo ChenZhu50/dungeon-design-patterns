@@ -1,5 +1,7 @@
 # 安全策略 (Security Policy)
 
+<p align="center"><strong>🇨🇳 简体中文</strong> · <a href="#security-policy-english">🇺🇸 English</a></p>
+
 ## 支持的版本
 
 | 版本 | 是否接收安全修复 |
@@ -30,3 +32,38 @@
 ## 响应时间
 
 这是个人维护的开源项目，我们会尽力在 **7 天内**确认收到报告，并在确认问题后尽快修复、发布新版本，同时在 Release 说明中致谢报告者（除非你希望匿名）。
+
+---
+
+# Security Policy (English)
+
+## Supported versions
+
+| Version | Receives security fixes |
+| :--- | :--- |
+| `master` branch / latest Release | ✅ |
+| Older tags | ❌ |
+
+## Attack surface
+
+This is a learning project; most of it is documentation and code that runs locally:
+
+- `trailer/` and `dungeon-3d-showcase/` are static frontends served by `server.mjs` (Node.js built-in `http`, no third-party dependencies) on `127.0.0.1`, reading only files inside their own folder.
+- The live trailer is hosted on GitHub Pages: no backend, accounts, cookies or data collection.
+- The Kotlin + Ktor `dungeon-server` generated during the course listens on `127.0.0.1:8765` only and should not be exposed to the internet.
+- The frontend loads Three.js, GSAP, Tailwind and lucide from CDNs at pinned versions.
+
+We care about, among others: path traversal in the local static servers, XSS in the trailer page, poisoned or swapped CDN dependencies, and content in `AGENTS.md` or skill files that could trick AI tools into running dangerous commands.
+
+## Reporting a vulnerability
+
+**Please don't disclose vulnerability details in a public issue.**
+
+1. Preferred: report privately via **Security → Report a vulnerability** in this repository (GitHub Private Vulnerability Reporting).
+2. If that isn't available: open an issue that only says "I need a private contact to report a security issue" (no details), and the maintainer will reply with a contact.
+
+Please include the affected files and version or commit, reproduction steps, an impact assessment, and a suggested fix if you have one.
+
+## Response time
+
+This is a personally maintained open-source project. We aim to acknowledge reports **within 7 days**, fix confirmed issues as soon as possible, ship a new release, and credit the reporter in the release notes (unless you prefer to stay anonymous).

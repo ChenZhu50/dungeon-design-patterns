@@ -32,7 +32,8 @@ Key facts:
 ## Project
 
 - [CHANGELOG](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/CHANGELOG.md): release history
-- [CONTRIBUTING](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/CONTRIBUTING.md): how to contribute; do not PR course homework
+- [CONTRIBUTING (English)](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/CONTRIBUTING.en.md): how to contribute; do not PR course homework
+- [CONTRIBUTING (中文)](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/CONTRIBUTING.md): Chinese version
 - [SECURITY](https://github.com/ChenZhu50/dungeon-design-patterns/blob/master/SECURITY.md): how to report vulnerabilities
 
 ## Optional

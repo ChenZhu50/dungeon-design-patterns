@@ -142,7 +142,7 @@ $env:PORT=9000; node trailer/server.mjs    # Windows PowerShell
 <details>
 <summary><b>I changed the code but still see the old version</b></summary>
 
-Hard-reload with `Ctrl + Shift + R` (macOS: `Cmd + Shift + R`). When editing trailer scripts, bump every `?v=N`; see [CONTRIBUTING](./CONTRIBUTING.md).
+Hard-reload with `Ctrl + Shift + R` (macOS: `Cmd + Shift + R`). When editing trailer scripts, bump every `?v=N`; see [CONTRIBUTING](./CONTRIBUTING.en.md).
 </details>
 
 <details>
@@ -207,7 +207,7 @@ dungeon-design-patterns/
 
 ## 🤝 Contributing
 
-Bug reports, curriculum fixes and course ideas are welcome. Please read [CONTRIBUTING](./CONTRIBUTING.md) first (**don't open PRs with your own course homework**). See [CHANGELOG](./CHANGELOG.md) for releases and [SECURITY](./SECURITY.md) for reporting vulnerabilities.
+Bug reports, curriculum fixes and course ideas are welcome. Please read [CONTRIBUTING](./CONTRIBUTING.en.md) first (**don't open PRs with your own course homework**). See [CHANGELOG](./CHANGELOG.md) for releases and [SECURITY](./SECURITY.md) for reporting vulnerabilities.
 
 ---
 

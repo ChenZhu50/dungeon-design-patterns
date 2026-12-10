@@ -1,5 +1,7 @@
 # 参与贡献 (Contributing)
 
+<p align="center"><strong>🇨🇳 简体中文</strong> · <a href="./CONTRIBUTING.en.md">🇺🇸 English</a></p>
+
 谢谢你愿意帮这门课变得更好！先说清楚这个仓库的特殊之处，再说怎么提交。
 
 ## 先读：这个仓库是一门「课」
@@ -15,7 +17,7 @@
 | 🐛 Bug | 预告片报错、按键无效、某个分辨率下 UI 遮挡、本地服务器启动失败 |
 | 📚 教案勘误 | `curriculum/` 中的错别字、与《大话设计模式》章节对不上、测试用例描述有歧义 |
 | 🤖 AI 工具适配 | 某个 AI 编程工具（Cursor / Codex / Copilot / Antigravity 等）没有正确加载 `AGENTS.md` 的复现与修复 |
-| 🌏 翻译 | `README.en.md` 与中文版不同步的地方 |
+| 🌏 翻译 | `README.en.md`、`CONTRIBUTING.en.md` 与中文版不同步的地方 |
 | 💡 课程建议 | 某个模式在游戏里更自然的落地方式（请先开 Issue 讨论） |
 
 ## 提交流程
@@ -44,6 +46,7 @@ node dungeon-3d-showcase/server.mjs  # 课程演进端 http://localhost:8765
 - **不剧透**：`curriculum/` 每周的教案相互隔离，不要在前几周的文件里写后几周的答案。
 - **Commit 信息**：推荐 `feat:` / `fix:` / `docs:` / `chore:` 前缀，一句话说清改动。
 - **3D 资产**：只使用 CC0 或兼容 MIT 的资产，并在 README 致谢中注明来源。
+- **中英双语**：改了 `README.md` 或 `CONTRIBUTING.md`，请同步改对应的英文文件（或在 PR 里说明还需要翻译）。
 
 ## 行为准则
 
