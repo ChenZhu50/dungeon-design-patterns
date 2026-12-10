@@ -54,17 +54,27 @@ This project takes a **Socratic AI Mentor + Instant 3D Dopamine** approach:
 - **Node.js 18+** (to preview the local 3D WebGL/Three.js dungeon frontends)
 - Any workspace-aware AI Coding Agent (**Antigravity / Claude Code / Cursor / Codex**)
 
-### Step 1: Play the 3D Trailer (Online or Locally)
+### 📦 Installation
 
-**Zero install**: open the **[🎮 Live 3D Demo](https://chenzhu50.github.io/dungeon-design-patterns/)**.
-
-**Run locally**: paste this one line into a terminal (macOS / Linux shell, Windows CMD or PowerShell 7+; no `npm install` needed), then open <http://localhost:8766>:
+**Option 1 · Command line (recommended)**: paste this one line into a terminal (macOS / Linux, Windows CMD or PowerShell 7+; no `npm install` needed), then open <http://localhost:8766>:
 
 ```bash
 git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon-design-patterns && node trailer/server.mjs
 ```
 
-> On Windows you can also double-click `trailer/启动预告片预览.bat`. To run the course sandbox that evolves week by week, use `node dungeon-3d-showcase/server.mjs` (port 8765). Every command, port and key binding is listed in the [Configuration & API reference](./docs/CONFIGURATION.md).
+**Option 2 · No command line (via the GitHub UI)**:
+
+1. Click the green **Code** button at the top right of this page → **Download ZIP**, then unzip it.
+2. Windows: double-click `trailer/启动预告片预览.bat`. macOS / Linux: run `node trailer/server.mjs` in the unzipped folder.
+3. Open <http://localhost:8766> in your browser.
+
+**Option 3 · Zero install**: open the **[🎮 Live 3D Demo](https://chenzhu50.github.io/dungeon-design-patterns/)**.
+
+> To take the course, click **Fork** at the top right first, then `git clone` your own fork.
+
+### Step 1: Play the 3D Trailer
+
+Once installed, run `node dungeon-3d-showcase/server.mjs` (port 8765) to see the course sandbox that evolves week by week.
 
 Orbit the 3D diorama, press `B` to open the backpack and drag-and-drop elemental runes into weapon sockets (Decorator), swap between Sword & Shield, Greatsword, and Dual-Blade 2-hit combos (Strategy), watch hits step through Block → Shield → Armor → HP (Chain of Responsibility), hot-edit the Boss's tactical DSL script on its unit frame (Interpreter), press `Z` to rewind time with the chronomancy hourglass (Memento), or press `C` to inspect live Kotlin/Java pattern code!
 
@@ -74,6 +84,36 @@ Orbit the 3D diorama, press `B` to open the backpack and drag-and-drop elemental
 2. Send a message in English (or Chinese) to kick off Week 1:
    > **"Hi Mentor! Let's start Week 1!"**
 3. The agent will activate the [`start-week`](./.agents/skills/start-week/SKILL.md) SOP, bootstrap the `dungeon-server` Kotlin + Ktor project, drop the Week 1 spaghetti damage calculator and failing JUnit 5 tests, and hand you the keyboard!
+
+---
+
+## ⚙️ Configuration & API Reference
+
+The full reference is **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**; the most common parts are below.
+
+| Setting | Default | Notes |
+| :--- | :--- | :--- |
+| `PORT` env var | `8766` (trailer) / `8765` (course sandbox) | Local server port, e.g. `PORT=9000 node trailer/server.mjs` |
+| Bind address | `127.0.0.1` | Local machine only |
+| Three.js | `0.164.1` | Loaded from a CDN via the import map in `index.html`; pinned |
+| Weapon, rune and gold numbers | `WEAPONS`, `RUNES`, `UNSOCKET_COST` in `trailer/src/main.js` | Bump the scripts' `?v=N` after editing |
+
+From Week 1, the Kotlin `dungeon-server` and the 3D frontend talk over a JSON API on the same port (8765):
+
+| Endpoint | Request body | Response body | Purpose |
+| :--- | :--- | :--- | :--- |
+| `GET /api/state` | — | `WorldViewDto` | Read the current world state |
+| `POST /api/action` | `PlayerActionRequest` (`actionType`: `MOVE_OR_ATTACK` / `CAST_SKILL` / `EQUIP_LOADOUT` / `OPEN_BAG` / `UNDO_MEMENTO` / `REPLAY_MACRO` / `NEXT_FLOOR`) | `WorldViewDto` | Run one action; returns the new state and an event list |
+
+| Key | Action |
+| :--- | :--- |
+| `W` `A` `S` `D` / arrow keys | Move or attack |
+| `B` / `I` | Backpack (pick a weapon, socket runes) |
+| `Z` | Rewind time (hourglass) |
+| `C` | Kotlin / Java code X-ray |
+| `Esc` | Back out one layer / menu |
+
+Full JSON fields and examples: [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md).
 
 ---
 

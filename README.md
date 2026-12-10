@@ -53,17 +53,27 @@
 - **Node.js 18+**（用于本地一键预览 3D 战棋前端）
 - 一款支持工作区规则的 AI 编程助手（**Antigravity / Claude Code / Cursor / Codex**）
 
-### 第一步：试玩完整版 3D 预告片
+### 📦 安装 (Installation)
 
-**免安装**：直接打开 **[🎮 在线试玩](https://chenzhu50.github.io/dungeon-design-patterns/)**。
-
-**本地运行**：复制下面这一行到终端（macOS / Linux 终端、Windows CMD 或 PowerShell 7+ 都能用，不需要 `npm install`），然后浏览器打开 <http://localhost:8766>：
+**方式一 · 命令行（推荐）**：复制下面这一行到终端运行（macOS / Linux、Windows CMD 或 PowerShell 7+ 都可以，不需要 `npm install`），然后浏览器打开 <http://localhost:8766>：
 
 ```bash
 git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon-design-patterns && node trailer/server.mjs
 ```
 
-> Windows 也可以在资源管理器里双击 `trailer/启动预告片预览.bat`。想看随课程每周演进的教学端，运行 `node dungeon-3d-showcase/server.mjs`（端口 8765）。所有命令、端口与按键见 [配置与接口参考](./docs/CONFIGURATION.md)。
+**方式二 · 不用命令行（界面安装）**：
+
+1. 在本页右上角点绿色的 **Code** 按钮 → **Download ZIP**，下载后解压；
+2. Windows：双击 `trailer/启动预告片预览.bat`；macOS / Linux：在解压目录里运行 `node trailer/server.mjs`；
+3. 浏览器打开 <http://localhost:8766>。
+
+**方式三 · 免安装**：直接打开 **[🎮 在线试玩](https://chenzhu50.github.io/dungeon-design-patterns/)**。
+
+> 想跟着课程学习的话，先点右上角 **Fork** 把仓库复制到自己账号，再 `git clone` 你自己的 Fork。
+
+### 第一步：试玩完整版 3D 预告片
+
+安装好后，想看随课程每周演进的教学端，运行 `node dungeon-3d-showcase/server.mjs`（端口 8765）。
 
 支持 360° 拖拽旋转沙盘、按 `B` 打开背包拖拽镶嵌符文（装饰模式）、切换单手剑盾/双手重剑/双刃两段连斩（策略模式）、逐级飘字减伤结算（职责链模式）、实时改写领主战术脚本（解释器模式）、按 `Z` 发动时光沙漏回溯（备忘录模式）以及按 `C` 打开 Kotlin/Java 实时代码透视。
 
@@ -73,6 +83,36 @@ git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon
 2. 配合阅读《大话设计模式》**第 0 ~ 6 章（并跳读第 24 章职责链模式）**后，直接对 Agent 发送：
    > **“大鸟你好，Week 1 的书我看完了，我们开始 Week 1 吧！”**
 3. Agent 将自动触发 [`start-week`](./.agents/skills/start-week/SKILL.md) 技能，为你初始化 Kotlin 工程、投放“小菜初版烂代码”与红灯验收单测，开启你的重构闯关之旅！
+
+---
+
+## ⚙️ 配置与 API 参考
+
+完整参考见 **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**，下面是最常用的部分。
+
+| 配置项 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| 环境变量 `PORT` | `8766`（预告片）/ `8765`（课程端） | 本地服务器端口，例：`PORT=9000 node trailer/server.mjs` |
+| 监听地址 | `127.0.0.1` | 只允许本机访问 |
+| Three.js | `0.164.1` | 通过 `index.html` 的 import map 从 CDN 加载，固定版本 |
+| 武器、符文、金币数值 | `trailer/src/main.js` 中的 `WEAPONS`、`RUNES`、`UNSOCKET_COST` | 改完把脚本的 `?v=N` 加 1 |
+
+Week 1 起，Kotlin `dungeon-server` 与 3D 前端通过 JSON 接口通信（同一端口 8765）：
+
+| 接口 | 请求体 | 响应体 | 作用 |
+| :--- | :--- | :--- | :--- |
+| `GET /api/state` | — | `WorldViewDto` | 读取当前世界状态 |
+| `POST /api/action` | `PlayerActionRequest`（`actionType`：`MOVE_OR_ATTACK` / `CAST_SKILL` / `EQUIP_LOADOUT` / `OPEN_BAG` / `UNDO_MEMENTO` / `REPLAY_MACRO` / `NEXT_FLOOR`） | `WorldViewDto` | 执行一个动作，返回新状态与事件列表 |
+
+| 按键 | 作用 |
+| :--- | :--- |
+| `W` `A` `S` `D` / 方向键 | 移动或攻击 |
+| `B` / `I` | 背包（选择武器、镶嵌符文） |
+| `Z` | 时光沙漏回溯 |
+| `C` | Kotlin / Java 代码透视 |
+| `Esc` | 逐层返回 / 菜单 |
+
+完整 JSON 字段与示例见 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md)。
 
 ---
 
