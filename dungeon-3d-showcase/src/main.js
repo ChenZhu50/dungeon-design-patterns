@@ -1423,13 +1423,20 @@ function syncHUD() {
   document.getElementById('bar-boss-hp').style.width = `${(world.boss.hp / tot) * 100}%`;
   document.getElementById('bar-boss-shield').style.width = `${(world.boss.shield / tot) * 100}%`;
 
-  // Biome Toggle Pills
-  document.getElementById('btn-ice').className = biome === 'ice'
-    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-400 text-slate-950 shadow transition'
-    : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition';
-  document.getElementById('btn-lava').className = biome === 'lava'
-    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white shadow transition'
-    : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition';
+  // Zone badge + biome picker cards
+  const isIceZone = biome === 'ice';
+  document.getElementById('btn-ice').dataset.active = String(isIceZone);
+  document.getElementById('btn-lava').dataset.active = String(!isIceZone);
+  const zoneName = document.getElementById('zone-name');
+  const zoneIcon = document.getElementById('zone-icon');
+  if (zoneName.dataset.biome !== biome) {
+    zoneName.dataset.biome = biome;
+    zoneName.textContent = isIceZone ? '极寒冰窟' : '熔岩地狱';
+    zoneName.className = `font-fantasy hud-label font-bold ${isIceZone ? 'text-sky-200' : 'text-orange-200'}`;
+    zoneIcon.className = `zone-icon${isIceZone ? '' : ' lava'}`;
+    zoneIcon.innerHTML = `<i data-lucide="${isIceZone ? 'snowflake' : 'flame'}" class="w-4 h-4"></i>`;
+    window.lucide?.createIcons();
+  }
 
   // Stance Slots
   ['crit', 'pierce', 'arcane'].forEach((k) => {
@@ -1443,8 +1450,10 @@ function syncHUD() {
     btn.dataset.active = enchants[k] ? 'true' : 'false';
   });
 
-  document.getElementById('btn-rewind').disabled = mementos.length <= 1 || isBusy;
+  const rewindable = Math.max(0, mementos.length - 1);
+  document.getElementById('btn-rewind').disabled = rewindable === 0 || isBusy;
   document.getElementById('turn-pill').textContent = `T${world.turn}`;
+  document.getElementById('rewind-count').textContent = rewindable ? `可回溯 ${rewindable} 步` : '无可回溯';
   renderCodeDrawer();
 }
 
@@ -1487,6 +1496,63 @@ function renderCodeDrawer() {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// HUD screen stack (game-ui-ux): pushes make everything below inert and move focus to the
+// new screen's default control; pops restore focus to whatever had it before.
+// ---------------------------------------------------------------------------
+const uiStack = [];
+function pushScreen(id, focusId) {
+  const el = document.getElementById(id);
+  const below = uiStack.length ? document.getElementById(uiStack[uiStack.length - 1].id) : document.getElementById('hud');
+  below.inert = true;
+  uiStack.push({ id, returnFocus: document.activeElement });
+  el.classList.remove('hidden');
+  el.classList.add('open');
+  gsap.fromTo(el.firstElementChild, { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: 'back.out(2)' });
+  document.getElementById(focusId)?.focus();
+}
+function popScreen() {
+  const top = uiStack.pop();
+  if (!top) return;
+  const el = document.getElementById(top.id);
+  el.classList.add('hidden');
+  el.classList.remove('open');
+  const below = uiStack.length ? document.getElementById(uiStack[uiStack.length - 1].id) : document.getElementById('hud');
+  below.inert = false;
+  if (top.returnFocus && document.contains(top.returnFocus)) top.returnFocus.focus();
+}
+
+// Lightweight anchored popovers (Boss script, zone picker): one open at a time, Esc / click-away closes.
+const POPOVERS = { 'ai-popover': 'ai-chip', 'biome-picker': 'zone-badge' };
+function togglePopover(id, anchorId, force) {
+  const el = document.getElementById(id);
+  const open = force ?? el.classList.contains('hidden');
+  if (open) closePopovers();
+  el.classList.toggle('hidden', !open);
+  document.getElementById(anchorId)?.setAttribute('aria-expanded', String(open));
+  if (open) gsap.fromTo(el, { y: -6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.18, ease: 'power2.out' });
+}
+function closePopovers() {
+  let closed = false;
+  for (const [id, anchorId] of Object.entries(POPOVERS)) {
+    const el = document.getElementById(id);
+    if (!el.classList.contains('hidden')) closed = true;
+    el.classList.add('hidden');
+    document.getElementById(anchorId)?.setAttribute('aria-expanded', 'false');
+  }
+  return closed;
+}
+let swallowBoardClick = false; // a click that only dismisses a popover must not also move the knight
+document.addEventListener('pointerdown', (e) => {
+  for (const [id, anchorId] of Object.entries(POPOVERS)) {
+    const el = document.getElementById(id);
+    if (!el.classList.contains('hidden') && !el.contains(e.target) && !document.getElementById(anchorId).contains(e.target)) {
+      togglePopover(id, anchorId, false);
+      if (e.target === renderer.domElement) swallowBoardClick = true;
+    }
+  }
+});
 
 // Expose Clean UI Actions
 window.uiActions = {
@@ -1537,11 +1603,34 @@ window.uiActions = {
   },
   toggleMute() {
     const muted = sfx.toggleMute();
-    document.getElementById('mute-label').textContent = muted ? '静音' : '音效';
+    document.getElementById('mute-label').textContent = muted ? '音效：关' : '音效：开';
+    const icon = document.getElementById('mute-icon');
+    icon.outerHTML = `<i id="mute-icon" data-lucide="${muted ? 'volume-x' : 'volume-2'}" class="w-5 h-5"></i>`;
+    window.lucide?.createIcons();
   },
   toggleDrawer() {
     document.getElementById('code-drawer').classList.toggle('hidden');
     renderCodeDrawer();
+  },
+
+  // ---- Screen stack: system menu → confirm dialog. Only the top screen takes input. ----
+  openMenu() {
+    closePopovers();
+    if (uiStack.length) return;
+    pushScreen('sys-menu', 'menu-resume');
+  },
+  closeTop() {
+    popScreen();
+  },
+  askReset() {
+    pushScreen('confirm-reset', 'confirm-reset-cancel');
+  },
+  confirmReset() {
+    while (uiStack.length) popScreen();
+    this.resetWorld();
+  },
+  toggleBiomePicker(force) {
+    togglePopover('biome-picker', 'zone-badge', force);
   },
   switchLang(l) {
     codeLang = l;
@@ -1553,8 +1642,8 @@ window.uiActions = {
       : 'px-2 py-0.5 rounded text-xs font-semibold text-slate-400';
     renderCodeDrawer();
   },
-  toggleAiPopover() {
-    document.getElementById('ai-popover').classList.toggle('hidden');
+  toggleAiPopover(force) {
+    togglePopover('ai-popover', 'ai-chip', force);
   },
   parseDSL() {
     const raw = document.getElementById('dsl-input').value.trim().toUpperCase();
@@ -1576,7 +1665,7 @@ window.uiActions = {
     document.getElementById('dsl-input').value = txt;
     this.parseDSL();
     document.getElementById('ai-mode-label').textContent = label;
-    document.getElementById('ai-popover').classList.add('hidden');
+    this.toggleAiPopover(false);
     setBanner(`Boss AI 已热更新：${txt}`);
   }
 };
@@ -1657,7 +1746,8 @@ function findNextStepToward(tx, tz) {
 }
 
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!world || world.victory) return;
+  if (swallowBoardClick) { swallowBoardClick = false; return; }
+  if (!world || world.victory || uiStack.length) return;
   if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 18) return;
 
   // Check direct 3D raycast hit on the Golden Victory Banner first!
@@ -1686,9 +1776,32 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   }
 });
 
+const HOTKEYS = {
+  '1': () => uiActions.setStance('crit'),
+  '2': () => uiActions.setStance('pierce'),
+  '3': () => uiActions.setStance('arcane'),
+  q: () => uiActions.toggleEnchant('fire'),
+  e: () => uiActions.toggleEnchant('thunder'),
+  r: () => uiActions.toggleEnchant('vamp'),
+  z: () => uiActions.rewindTurn(),
+  c: () => uiActions.toggleDrawer()
+};
+
 window.addEventListener('keydown', (e) => {
-  if (!world || isBusy) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (uiStack.length) popScreen();          // back out of the top screen
+    else if (closePopovers()) { /* closed a popover */ }
+    else if (!document.getElementById('code-drawer').classList.contains('hidden')) uiActions.toggleDrawer();
+    else if (!world?.victory) uiActions.openMenu();
+    return;
+  }
+  if (uiStack.length) return;                 // a menu owns input: the board ignores keys
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const hot = HOTKEYS[e.key.toLowerCase()];
+  if (hot && world && !world.victory) { e.preventDefault(); hot(); return; }
+  if (!world || isBusy) return;
   // Camera-relative WASD stepping
   const camDir = new THREE.Vector3();
   camera.getWorldDirection(camDir);

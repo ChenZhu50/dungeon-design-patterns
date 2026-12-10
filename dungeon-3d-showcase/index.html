@@ -48,49 +48,76 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
       backdrop-filter: blur(14px);
     }
-    .skill-slot {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.45rem 0.75rem;
-      border-radius: 0.7rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: #94a3b8;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      transition: all 0.18s ease;
+    /* ---- HUD type scale: PC floor is ~18px at 1080p (game-ui-ux), so text scales with height ---- */
+    .hud-label { font-size: max(14px, 1.62vh); }
+    .hud-num   { font-size: max(13px, 1.5vh); }
+    .hud-small { font-size: max(13px, 1.45vh); }
+    .hud-tiny  { font-size: max(11px, 1.2vh); }
+    .hud-btn { transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; }
+    .hud-btn:focus-visible { outline: 2px solid #fde68a; outline-offset: 3px; } /* focus ≠ hover */
+    .hud-btn:active { transform: scale(0.96); }
+    .keycap {
+      position: absolute; right: -6px; top: -7px; min-width: 18px; padding: 0 4px; height: 18px;
+      border-radius: 5px; font: 600 11px/18px 'JetBrains Mono', monospace; text-align: center;
+      color: #e2e8f0; background: #0b1020; border: 1px solid rgba(226,232,240,.28); box-shadow: 0 2px 0 rgba(0,0,0,.6);
     }
-    .skill-slot:hover {
-      color: #f8fafc;
-      background: rgba(255, 255, 255, 0.09);
-      transform: translateY(-1px);
-    }
-    .skill-slot[data-active="true"] {
-      color: #fef3c7;
-      background: linear-gradient(135deg, rgba(180, 128, 38, 0.34), rgba(113, 63, 18, 0.48));
-      border-color: rgba(250, 204, 21, 0.65);
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
-    }
-    .enchant-fire[data-active="true"] {
-      color: #ffedd5;
-      background: linear-gradient(135deg, rgba(234, 88, 12, 0.42), rgba(154, 52, 18, 0.52));
-      border-color: rgba(251, 146, 60, 0.75);
-      box-shadow: 0 0 18px rgba(249, 115, 22, 0.36);
-    }
-    .enchant-thunder[data-active="true"] {
-      color: #e0f2fe;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.40), rgba(3, 105, 161, 0.52));
-      border-color: rgba(56, 189, 248, 0.8);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.38);
-    }
-    .enchant-vamp[data-active="true"] {
-      color: #ffe4e6;
-      background: linear-gradient(135deg, rgba(225, 29, 72, 0.42), rgba(136, 19, 55, 0.52));
-      border-color: rgba(251, 113, 133, 0.78);
-      box-shadow: 0 0 18px rgba(244, 63, 94, 0.36);
-    }
+    .kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; margin-right: .2em; border-radius: 5px; text-align: center;
+      font: 600 .85em/1.6 'JetBrains Mono', monospace; background: #0b1020; border: 1px solid rgba(226,232,240,.25); }
+    .icon-btn { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; }
+    .icon-btn:hover { color: #fde68a; transform: translateY(-1px); }
+
+    /* Weapon tiles: the equipped one is raised, framed and marked with a corner pip (not colour alone) */
+    .slot-tile { position: relative; width: 64px; height: 64px; border-radius: 14px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; color: #94a3b8;
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.25)); border: 1px solid rgba(255,255,255,.10); }
+    .slot-tile:hover { color: #f8fafc; border-color: rgba(253,230,138,.35); transform: translateY(-2px); }
+    .slot-tile[data-active="true"] { color: #fef3c7; transform: translateY(-3px);
+      background: linear-gradient(160deg, rgba(180,128,38,.45), rgba(113,63,18,.55)); border: 2px solid rgba(250,204,21,.8);
+      box-shadow: 0 0 18px rgba(245,158,11,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+    .slot-tile[data-active="true"]::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 8px; height: 8px;
+      transform: translateX(-50%) rotate(45deg); background: #facc15; box-shadow: 0 0 8px #facc15; }
+    .slot-name { font-size: max(12px, 1.3vh); font-weight: 600; line-height: 1; }
+
+    /* Rune sockets: empty = hollow dashed ring, socketed = filled glowing gem (shape + colour) */
+    .rune-socket { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #64748b; }
+    .rune-socket .gem { width: 46px; height: 46px; border-radius: 9999px; display: grid; place-items: center;
+      border: 2px dashed rgba(148,163,184,.4); background: rgba(0,0,0,.35); transition: all .2s ease; }
+    .rune-socket:hover .gem { border-color: rgba(226,232,240,.7); color: #e2e8f0; }
+    .rune-socket[data-active="true"] { color: #f8fafc; }
+    .rune-socket[data-active="true"] .gem { border-style: solid; color: #fff; }
+    .rune-socket.fire[data-active="true"] .gem { background: radial-gradient(circle at 35% 30%, #fdba74, #ea580c 55%, #7c2d12);
+      border-color: #fdba74; box-shadow: 0 0 18px rgba(249,115,22,.65); }
+    .rune-socket.thunder[data-active="true"] .gem { background: radial-gradient(circle at 35% 30%, #bae6fd, #0284c7 55%, #0c4a6e);
+      border-color: #7dd3fc; box-shadow: 0 0 18px rgba(56,189,248,.65); }
+    .rune-socket.vamp[data-active="true"] .gem { background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48 55%, #881337);
+      border-color: #fda4af; box-shadow: 0 0 18px rgba(244,63,94,.65); }
+
+    /* Hourglass ability */
+    .hourglass { position: relative; width: 64px; height: 64px; border-radius: 9999px; display: grid; place-items: center; color: #ede9fe;
+      background: radial-gradient(circle at 35% 30%, #a78bfa, #6d28d9 60%, #2e1065); border: 2px solid rgba(196,181,253,.8);
+      box-shadow: 0 0 22px rgba(139,92,246,.5); }
+    .hourglass:hover:not(:disabled) { transform: rotate(-12deg) scale(1.05); }
+    .hourglass:disabled { filter: grayscale(.85) brightness(.55); box-shadow: none; cursor: not-allowed; }
+
+    /* Zone badge + biome picker */
+    .zone-icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #e0f2fe;
+      background: linear-gradient(135deg, #0ea5e9, #075985); }
+    .zone-icon.lava { color: #ffedd5; background: linear-gradient(135deg, #f97316, #9a3412); }
+    .biome-card { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-radius: 14px;
+      color: #cbd5e1; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+    .biome-card:hover { background: rgba(255,255,255,.09); }
+    .biome-card.ice[data-active="true"] { color: #e0f2fe; background: linear-gradient(135deg, rgba(14,165,233,.35), rgba(7,89,133,.45)); border-color: rgba(125,211,252,.7); }
+    .biome-card.lava[data-active="true"] { color: #ffedd5; background: linear-gradient(135deg, rgba(249,115,22,.35), rgba(154,52,18,.45)); border-color: rgba(253,186,116,.7); }
+    .biome-here { margin-left: auto; padding: 1px 8px; border-radius: 9999px; background: rgba(0,0,0,.35); visibility: hidden; }
+    .biome-card[data-active="true"] .biome-here { visibility: visible; }
+
+    /* Screen stack overlays */
+    .screen { background: rgba(4,7,15,.62); backdrop-filter: blur(5px); }
+    .screen.open { display: flex; }
+    .menu-item { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: 14px;
+      font-size: max(15px, 1.7vh); font-weight: 600; color: #e2e8f0; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); }
+    .menu-item:hover, .menu-item:focus-visible { background: rgba(253,230,138,.12); border-color: rgba(253,230,138,.45); color: #fef3c7; }
+    .menu-item.danger:hover, .menu-item.danger:focus-visible { background: rgba(244,63,94,.15); border-color: rgba(251,113,133,.55); color: #ffe4e6; }
   </style>
 </head>
 <body>
@@ -111,137 +138,187 @@
   <!-- Floating Combat Numbers Overlay -->
   <div id="float-layer" class="pointer-events-none fixed inset-0 overflow-hidden z-10"></div>
 
-  <!-- TOP HUD BAR -->
-  <div class="pointer-events-none fixed top-4 left-4 right-4 z-20 flex flex-wrap items-start justify-between gap-3">
+  <!-- ===================================================================
+       HUD (non-diegetic). Anchored to screen corners; everything the player
+       touches every turn sits bottom-left next to the hero, system stuff hides
+       behind ⚙ (screen stack), the Boss AI script lives on the Boss frame.
+       =================================================================== -->
+  <div id="hud" class="pointer-events-none fixed inset-0 z-20 hud-root">
 
-    <!-- Character & Boss Status Frames -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-3">
-      <!-- Paladin Frame -->
-      <div class="rpg-panel rounded-xl px-3.5 py-2.5 min-w-[205px]">
+    <!-- TOP-LEFT: unit frames -->
+    <div class="absolute top-4 left-4 flex flex-wrap items-start gap-3">
+      <div class="pointer-events-auto rpg-panel rounded-xl px-3.5 py-2.5 min-w-[220px]">
         <div class="flex items-center justify-between gap-3 mb-1.5">
           <div class="flex items-center gap-1.5">
-            <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-300"></i>
-            <span class="font-fantasy text-xs font-bold tracking-wider text-amber-100">圣殿骑士</span>
+            <i data-lucide="shield" class="w-4 h-4 text-amber-300"></i>
+            <span class="font-fantasy hud-label font-bold tracking-wider text-amber-100">圣殿骑士</span>
           </div>
-          <span id="hud-hero-hp" class="font-code text-xs text-emerald-400">120 / 120</span>
+          <span id="hud-hero-hp" class="font-code hud-num text-emerald-400">120 / 120</span>
         </div>
-        <div class="relative w-full h-2 rounded-full bg-slate-900/90 overflow-hidden border border-white/10">
+        <div class="relative w-full h-2.5 rounded-full bg-slate-900/90 overflow-hidden border border-white/10">
           <div id="bar-hero-trail" class="absolute inset-y-0 left-0 bg-amber-200/75 transition-all duration-500" style="width: 100%;"></div>
           <div id="bar-hero-hp" class="relative h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-200" style="width: 100%;"></div>
         </div>
       </div>
 
-      <!-- Overlord Boss Frame -->
-      <div class="rpg-panel rounded-xl px-3.5 py-2.5 min-w-[225px]">
+      <!-- Boss frame + its AI script (Interpreter) chip: the script belongs to the boss -->
+      <div class="pointer-events-auto relative rpg-panel rounded-xl px-3.5 py-2.5 min-w-[240px]">
         <div class="flex items-center justify-between gap-3 mb-1.5">
           <div class="flex items-center gap-1.5">
-            <i data-lucide="crown" class="w-3.5 h-3.5 text-rose-400"></i>
-            <span id="hud-boss-name" class="font-fantasy text-xs font-bold tracking-wider text-rose-200">霜语巫妖·领主</span>
+            <i data-lucide="crown" class="w-4 h-4 text-rose-400"></i>
+            <span id="hud-boss-name" class="font-fantasy hud-label font-bold tracking-wider text-rose-200">霜语巫妖·领主</span>
           </div>
-          <span id="hud-boss-hp" class="font-code text-xs text-rose-400">165 + 25盾</span>
+          <span id="hud-boss-hp" class="font-code hud-num text-rose-400">165 + 25盾</span>
         </div>
-        <div class="w-full h-2 rounded-full bg-slate-900/90 overflow-hidden flex border border-white/10">
+        <div class="w-full h-2.5 rounded-full bg-slate-900/90 overflow-hidden flex border border-white/10">
           <div id="bar-boss-hp" class="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-all duration-300" style="width: 86%;"></div>
           <div id="bar-boss-shield" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-300" style="width: 14%;"></div>
         </div>
+        <button id="ai-chip" onclick="uiActions.toggleAiPopover()" aria-haspopup="dialog" aria-expanded="false"
+                class="hud-btn mt-2 w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-black/30 border border-rose-300/15 text-rose-100/90 hover:border-rose-300/40">
+          <span class="flex items-center gap-1.5 hud-small"><i data-lucide="scroll-text" class="w-3.5 h-3.5 text-rose-300"></i>战术脚本</span>
+          <strong id="ai-mode-label" class="hud-small text-amber-300">残血治疗</strong>
+        </button>
+
+        <div id="ai-popover" role="dialog" aria-label="Boss 战术脚本" class="hidden absolute top-full left-0 mt-2 w-[22rem] rpg-panel rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="hud-label font-semibold text-amber-100">改写领主的战术脚本</span>
+            <span id="dsl-badge" class="font-code hud-small text-emerald-400">AST OK</span>
+          </div>
+          <input id="dsl-input" type="text" oninput="uiActions.parseDSL()" value="IF HP < 45 THEN CAST HEAL ELSE ATTACK" class="w-full px-2.5 py-1.5 rounded-lg hud-small font-code bg-black/60 border border-amber-400/25 text-amber-200 focus:outline-none focus:border-amber-300" />
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="uiActions.applyPreset('IF HP < 45 THEN CAST HEAL ELSE ATTACK', '残血治疗')" class="hud-btn py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hud-small">残血治疗</button>
+            <button onclick="uiActions.applyPreset('IF HP < 75 THEN CAST BERSERK ELSE ATTACK', '半血狂暴')" class="hud-btn py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hud-small">半血狂暴</button>
+            <button onclick="uiActions.applyPreset('IF HP < 60 THEN CAST SHIELD ELSE ATTACK', '唤盾防守')" class="hud-btn py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hud-small">唤盾防守</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Center Subtle Action Banner -->
-    <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 text-xs font-medium tracking-wide text-amber-100/90">
-      鼠标左键拖拽旋转 3D 沙盘 · 滚轮缩放 · 点击相邻发光石砖或按 WASD 移动挥剑
+    <!-- TOP-CENTER: event banner -->
+    <div class="absolute top-4 left-1/2 -translate-x-1/2 flex justify-center">
+      <div id="toast-banner" class="rpg-panel rounded-full px-4 py-1.5 hud-small font-medium tracking-wide text-amber-100/90 whitespace-nowrap">
+        WASD 或点击发光石砖移动 · Esc 查看全部操作
+      </div>
     </div>
 
-    <!-- Right Controls: Biome + Audio + Reset + Code Drawer -->
-    <div class="pointer-events-auto flex items-center gap-2">
-      <div class="rpg-panel rounded-xl p-1 inline-flex items-center gap-1">
-        <button id="btn-ice" onclick="uiActions.setBiome('ice')" class="px-3 py-1.5 rounded-lg text-xs font-semibold">极寒冰窟</button>
-        <button id="btn-lava" onclick="uiActions.setBiome('lava')" class="px-3 py-1.5 rounded-lg text-xs font-medium">熔岩地狱</button>
+    <!-- TOP-RIGHT: where am I (zone) + the two meta buttons -->
+    <div class="absolute top-4 right-4 flex items-start gap-2">
+      <div class="pointer-events-auto relative">
+        <button id="zone-badge" onclick="uiActions.toggleBiomePicker()" aria-haspopup="dialog" aria-expanded="false"
+                class="hud-btn rpg-panel rounded-xl pl-3 pr-2.5 py-2 flex items-center gap-2 text-left">
+          <span id="zone-icon" class="zone-icon"><i data-lucide="snowflake" class="w-4 h-4"></i></span>
+          <span class="flex flex-col leading-tight">
+            <span class="hud-tiny text-slate-400 tracking-widest">当前区域</span>
+            <span id="zone-name" class="font-fantasy hud-label font-bold text-sky-200">极寒冰窟</span>
+          </span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="biome-picker" role="dialog" aria-label="选择地牢区域" class="hidden absolute top-full right-0 mt-2 w-72 rpg-panel rounded-2xl p-2.5 space-y-2">
+          <div class="hud-small text-slate-400 px-1">传送至另一座地牢</div>
+          <button id="btn-ice" data-active="true" onclick="uiActions.setBiome('ice'); uiActions.toggleBiomePicker(false)" class="biome-card ice hud-btn">
+            <i data-lucide="snowflake" class="w-6 h-6"></i>
+            <span class="flex flex-col text-left"><span class="font-fantasy hud-label font-bold">极寒冰窟</span><span class="hud-small opacity-75">领主 · 霜语巫妖</span></span>
+            <span class="biome-here hud-tiny">所在地</span>
+          </button>
+          <button id="btn-lava" data-active="false" onclick="uiActions.setBiome('lava'); uiActions.toggleBiomePicker(false)" class="biome-card lava hud-btn">
+            <i data-lucide="flame" class="w-6 h-6"></i>
+            <span class="flex flex-col text-left"><span class="font-fantasy hud-label font-bold">熔岩地狱</span><span class="hud-small opacity-75">领主 · 熔核战狂</span></span>
+            <span class="biome-here hud-tiny">所在地</span>
+          </button>
+        </div>
       </div>
 
-      <button onclick="uiActions.toggleMute()" class="rpg-panel rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:text-amber-200 flex items-center gap-1.5 transition">
-        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-amber-300"></i>
-        <span id="mute-label">音效</span>
+      <button onclick="uiActions.toggleDrawer()" title="设计模式透视 (C)" aria-label="设计模式透视"
+              class="pointer-events-auto hud-btn icon-btn rpg-panel text-amber-300">
+        <i data-lucide="code-2" class="w-5 h-5"></i><span class="keycap">C</span>
       </button>
-
-      <button onclick="uiActions.resetWorld()" class="rpg-panel rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:text-amber-200 flex items-center gap-1.5 transition">
-        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-300"></i>
-        <span>重置</span>
+      <button onclick="uiActions.openMenu()" title="菜单 (Esc)" aria-label="菜单"
+              class="pointer-events-auto hud-btn icon-btn rpg-panel text-slate-200">
+        <i data-lucide="settings" class="w-5 h-5"></i><span class="keycap">Esc</span>
       </button>
+    </div>
 
-      <button onclick="uiActions.toggleDrawer()" class="rpg-panel rounded-xl px-3 py-2 text-xs font-code font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 transition">
-        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
-        <span>内核代码</span>
+    <!-- BOTTOM-LEFT: the hero's loadout — weapon (Strategy) + socketed runes (Decorator) -->
+    <div class="absolute bottom-4 left-4 pointer-events-auto rpg-panel rounded-2xl px-4 pt-2.5 pb-3 flex items-end gap-4">
+      <div>
+        <div class="hud-tiny text-amber-200/70 tracking-widest mb-1.5">武器</div>
+        <div class="flex gap-2">
+          <button id="st-crit" data-active="true" onclick="uiActions.setStance('crit')" class="slot-tile hud-btn" aria-label="剑盾暴击 (1)">
+            <i data-lucide="sword" class="w-6 h-6"></i><span class="slot-name">剑盾</span><span class="keycap">1</span>
+          </button>
+          <button id="st-pierce" data-active="false" onclick="uiActions.setStance('pierce')" class="slot-tile hud-btn" aria-label="双手破甲 (2)">
+            <i data-lucide="axe" class="w-6 h-6"></i><span class="slot-name">巨剑</span><span class="keycap">2</span>
+          </button>
+          <button id="st-arcane" data-active="false" onclick="uiActions.setStance('arcane')" class="slot-tile hud-btn" aria-label="双持魔刃 (3)">
+            <i data-lucide="swords" class="w-6 h-6"></i><span class="slot-name">双刃</span><span class="keycap">3</span>
+          </button>
+        </div>
+      </div>
+      <div class="w-px self-stretch bg-amber-200/15"></div>
+      <div>
+        <div class="hud-tiny text-amber-200/70 tracking-widest mb-1.5">符文镶嵌</div>
+        <div class="flex gap-3">
+          <button id="enc-fire" data-active="true" onclick="uiActions.toggleEnchant('fire')" class="rune-socket fire hud-btn" aria-label="烈焰符文 (Q)">
+            <span class="gem"><i data-lucide="flame" class="w-5 h-5"></i></span><span class="slot-name">烈焰</span><span class="keycap">Q</span>
+          </button>
+          <button id="enc-thunder" data-active="false" onclick="uiActions.toggleEnchant('thunder')" class="rune-socket thunder hud-btn" aria-label="雷电符文 (E)">
+            <span class="gem"><i data-lucide="zap" class="w-5 h-5"></i></span><span class="slot-name">雷电</span><span class="keycap">E</span>
+          </button>
+          <button id="enc-vamp" data-active="true" onclick="uiActions.toggleEnchant('vamp')" class="rune-socket vamp hud-btn" aria-label="鲜血符文 (R)">
+            <span class="gem"><i data-lucide="droplets" class="w-5 h-5"></i></span><span class="slot-name">鲜血</span><span class="keycap">R</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM-RIGHT: the one special ability — the hourglass (Memento) -->
+    <div class="absolute bottom-4 right-4 pointer-events-auto flex items-center gap-3 rpg-panel rounded-2xl pl-4 pr-3 py-2.5">
+      <div class="flex flex-col items-end leading-tight">
+        <span class="hud-tiny text-slate-400 tracking-widest">回合</span>
+        <span id="turn-pill" class="font-fantasy text-2xl font-bold text-amber-200">T0</span>
+        <span id="rewind-count" class="hud-tiny text-violet-300/80">无可回溯</span>
+      </div>
+      <button id="btn-rewind" onclick="uiActions.rewindTurn()" class="hourglass hud-btn" aria-label="时光回溯 (Z)">
+        <i data-lucide="hourglass" class="w-7 h-7"></i><span class="keycap">Z</span>
       </button>
     </div>
   </div>
 
-  <!-- BOTTOM TACTICAL HOTBAR -->
-  <div class="pointer-events-none fixed bottom-4 left-4 right-4 z-20 flex justify-center">
-    <div class="pointer-events-auto rpg-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-2.5">
-
-      <!-- Weapon Stances (Strategy Pattern — Actually swaps Knight's 3D Weapons & Animations!) -->
-      <div class="flex items-center gap-1.5 pr-2.5 border-r border-amber-200/15">
-        <button id="st-crit" data-active="true" onclick="uiActions.setStance('crit')" class="skill-slot">
-          <i data-lucide="sword" class="w-3.5 h-3.5"></i>
-          <span>剑盾暴击</span>
-        </button>
-        <button id="st-pierce" data-active="false" onclick="uiActions.setStance('pierce')" class="skill-slot">
-          <i data-lucide="axe" class="w-3.5 h-3.5"></i>
-          <span>双手破甲</span>
-        </button>
-        <button id="st-arcane" data-active="false" onclick="uiActions.setStance('arcane')" class="skill-slot">
-          <i data-lucide="swords" class="w-3.5 h-3.5"></i>
-          <span>双持魔刃</span>
-        </button>
+  <!-- SYSTEM MENU (screen stack: menu → confirm). Opens with Esc or ⚙. -->
+  <div id="sys-menu" role="dialog" aria-modal="true" aria-labelledby="sys-menu-title" class="screen hidden fixed inset-0 z-40 items-center justify-center p-4">
+    <div class="rpg-panel rounded-3xl p-6 w-full max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <div id="sys-menu-title" class="font-fantasy text-2xl font-bold tracking-widest text-amber-200">暂停</div>
+        <button onclick="uiActions.closeTop()" class="hud-btn text-slate-400 hover:text-white" aria-label="关闭"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
-      <!-- Elemental Enchantments (Decorator Pattern — Ignites HDR Bloom on 3D Blades!) -->
-      <div class="flex items-center gap-1.5 pr-2.5 border-r border-amber-200/15">
-        <button id="enc-fire" data-active="true" onclick="uiActions.toggleEnchant('fire')" class="skill-slot enchant-fire">
-          <i data-lucide="flame" class="w-3.5 h-3.5"></i>
-          <span>烈焰附魔</span>
-        </button>
-        <button id="enc-thunder" data-active="false" onclick="uiActions.toggleEnchant('thunder')" class="skill-slot enchant-thunder">
-          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-          <span>雷电碎盾</span>
-        </button>
-        <button id="enc-vamp" data-active="true" onclick="uiActions.toggleEnchant('vamp')" class="skill-slot enchant-vamp">
-          <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
-          <span>鲜血汲取</span>
-        </button>
+      <div class="space-y-2">
+        <button id="menu-resume" onclick="uiActions.closeTop()" class="menu-item hud-btn"><i data-lucide="play" class="w-5 h-5"></i>继续游戏</button>
+        <button onclick="uiActions.toggleMute()" class="menu-item hud-btn"><i id="mute-icon" data-lucide="volume-2" class="w-5 h-5"></i><span id="mute-label">音效：开</span></button>
+        <button onclick="uiActions.askReset()" class="menu-item hud-btn danger"><i data-lucide="rotate-ccw" class="w-5 h-5"></i>重置地牢</button>
       </div>
-
-      <!-- Time Rewind (Memento Pattern) -->
-      <div class="flex items-center gap-2 pr-2.5 border-r border-amber-200/15">
-        <button id="btn-rewind" onclick="uiActions.rewindTurn()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-35 text-white shadow-lg flex items-center gap-1.5 transition">
-          <i data-lucide="history" class="w-3.5 h-3.5"></i>
-          <span>时光回溯</span>
-        </button>
-        <span id="turn-pill" class="font-code text-xs text-amber-200/70">T0</span>
-      </div>
-
-      <!-- Boss AI DSL Popover Trigger -->
-      <div class="relative">
-        <button onclick="uiActions.toggleAiPopover()" class="skill-slot">
-          <i data-lucide="cpu" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span>Boss AI: <strong id="ai-mode-label" class="text-amber-300">残血治疗</strong></span>
-        </button>
-
-        <div id="ai-popover" class="hidden absolute bottom-12 right-0 w-80 rpg-panel rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-amber-100">实时热改 Boss AI 战术脚本</span>
-            <span id="dsl-badge" class="font-code text-emerald-400">AST OK</span>
-          </div>
-          <input id="dsl-input" type="text" oninput="uiActions.parseDSL()" value="IF HP < 45 THEN CAST HEAL ELSE ATTACK" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-code bg-black/60 border border-amber-400/25 text-amber-200 focus:outline-none" />
-          <div class="flex gap-1.5">
-            <button onclick="uiActions.applyPreset('IF HP < 45 THEN CAST HEAL ELSE ATTACK', '残血治疗')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs">残血治疗</button>
-            <button onclick="uiActions.applyPreset('IF HP < 75 THEN CAST BERSERK ELSE ATTACK', '半血狂暴')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs">半血狂暴</button>
-            <button onclick="uiActions.applyPreset('IF HP < 60 THEN CAST SHIELD ELSE ATTACK', '唤盾防守')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs">唤盾防守</button>
-          </div>
+      <div class="rounded-2xl bg-black/30 border border-white/10 p-3.5">
+        <div class="hud-small text-slate-400 mb-2">操作</div>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 hud-small text-slate-200">
+          <span><span class="kbd">WASD</span> / 点击 移动·攻击</span>
+          <span><span class="kbd">拖拽</span> 旋转视角</span>
+          <span><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> 切换武器</span>
+          <span><span class="kbd">Q</span><span class="kbd">E</span><span class="kbd">R</span> 镶嵌符文</span>
+          <span><span class="kbd">Z</span> 时光回溯</span>
+          <span><span class="kbd">C</span> 设计模式透视</span>
         </div>
       </div>
+    </div>
+  </div>
 
+  <div id="confirm-reset" role="alertdialog" aria-modal="true" aria-labelledby="confirm-reset-title" class="screen hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="rpg-panel rounded-3xl p-6 w-full max-w-sm space-y-4 text-center">
+      <div id="confirm-reset-title" class="font-fantasy text-xl font-bold text-amber-100">重置整座地牢？</div>
+      <div class="hud-small text-slate-300">当前进度和所有回溯快照都会清空。</div>
+      <div class="flex gap-2.5">
+        <button id="confirm-reset-cancel" onclick="uiActions.closeTop()" class="flex-1 menu-item hud-btn justify-center">取消</button>
+        <button onclick="uiActions.confirmReset()" class="flex-1 menu-item hud-btn danger justify-center">重置</button>
+      </div>
     </div>
   </div>
 
@@ -290,14 +367,14 @@
   <!-- OPTIONAL CODE X-RAY DRAWER (Collapsed by default) -->
   <div id="code-drawer" class="hidden fixed top-20 right-4 z-30 w-88 sm:w-[400px] rpg-panel rounded-2xl p-4 space-y-2.5">
     <div class="flex items-center justify-between border-b border-amber-200/15 pb-2">
-      <span id="xray-title" class="text-xs font-bold text-amber-300">第2/6章 策略 + 装饰模式</span>
+      <span id="xray-title" class="hud-small font-bold text-amber-300">第2/6章 策略 + 装饰模式</span>
       <div class="flex items-center gap-1.5">
         <button id="btn-kt" onclick="uiActions.switchLang('kotlin')" class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-400 text-slate-950">Kotlin</button>
         <button id="btn-jv" onclick="uiActions.switchLang('java')" class="px-2 py-0.5 rounded text-xs font-semibold text-slate-400">Java 21</button>
         <button onclick="uiActions.toggleDrawer()" class="ml-1 text-xs text-slate-400 hover:text-white">✕</button>
       </div>
     </div>
-    <pre id="xray-pre" class="font-code text-xs leading-relaxed text-slate-200 overflow-x-auto m-0 whitespace-pre"></pre>
+    <pre id="xray-pre" class="font-code hud-small leading-relaxed text-slate-200 overflow-x-auto m-0 whitespace-pre"></pre>
   </div>
 
   <script>
