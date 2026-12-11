@@ -46,17 +46,80 @@ This project takes a **Socratic AI Mentor + Instant 3D Dopamine** approach:
 
 ---
 
-## 🚀 Quick Start (1 Minute)
+## 🚀 Quick Start
 
-### Prerequisites
+Pick a path first:
 
-- **JDK 17+** (for weekly Kotlin domain modules & JUnit 5 test suites)
-- **Node.js 18+** (to preview the local 3D WebGL/Three.js dungeon frontends)
-- Any workspace-aware AI Coding Agent (**Antigravity / Claude Code / Cursor / Codex**)
+| I want to… | Where to go | Time |
+| :--- | :--- | :--- |
+| 🎮 **See what the game looks like** | Open the **[live demo](https://chenzhu50.github.io/dungeon-design-patterns/)**, or run it locally with [Path B](#-path-b-just-play-the-3d-trailer) | 1 minute |
+| 📚 **Learn all 16 design patterns with the AI mentor** | Follow the four steps in [Path A](#-path-a-take-the-course-with-the-ai-mentor) | 5 weeks, reading 2–3 book chapters each week |
 
-### 📦 Installation
+### 📚 Path A: Take the course with the AI mentor
 
-**Option 1 · Command line (recommended)**: paste this one line into a terminal (macOS / Linux, Windows CMD or PowerShell 7+; no `npm install` needed), then open <http://localhost:8766>:
+There are no videos and no ready-made code to copy. You open this repository on your own computer in an AI coding tool, and the AI plays "Big Bird" (大鸟), the senior engineer from the book. Each week it hands you some bad code and a set of failing tests; you refactor it yourself while it asks questions, gives hints and wires your code into the 3D game.
+
+**① Get three things ready**
+
+| You need | What it's for | How to check |
+| :--- | :--- | :--- |
+| JDK 17 or newer | Runs your Kotlin code and tests | Run `java -version` in a terminal |
+| Node.js 18 or newer | Previews the 3D game in your browser | Run `node -v` |
+| An AI coding tool that reads repository rules | Acts as your mentor | Claude Code, Cursor, Codex, GitHub Copilot (VS Code) or Antigravity |
+
+You'll also want a copy of *Big Talk Design Patterns* (《大话设计模式》); each week starts with reading its chapters.
+
+**② Fork and clone your own copy**
+
+Click **Fork** at the top right of this page to copy the repository to your GitHub account, then clone **your** copy:
+
+```bash
+git clone https://github.com/<your-github-username>/dungeon-design-patterns.git
+cd dungeon-design-patterns
+```
+
+Why fork: your code and your progress (tracked in `PROGRESS.md`) live in your own repository, so you can commit as you go and continue on another machine.
+
+**③ Open the folder in your AI tool**
+
+Open the whole `dungeon-design-patterns` folder you just cloned (the folder itself, not a subfolder inside it):
+
+| Tool | How to open it |
+| :--- | :--- |
+| Claude Code | Run `claude` inside the folder |
+| Codex CLI | Run `codex` inside the folder |
+| Cursor / Antigravity | **File → Open Folder**, pick the folder, then open the AI chat panel |
+| GitHub Copilot | Open the folder in VS Code and switch Copilot Chat to **Agent** mode |
+
+No setup needed. `AGENTS.md` at the repository root (Claude Code reads `CLAUDE.md`, Copilot reads `.github/copilot-instructions.md`) tells the AI how to mentor you. If it doesn't introduce itself as Big Bird, tell it: "Read AGENTS.md and PROGRESS.md first."
+
+**④ Read, then start**
+
+Read **chapters 0–6** of the book and skim **chapter 24 (Chain of Responsibility)**, then tell the AI:
+
+> Hi Big Bird, I've finished the Week 1 reading. Let's start Week 1!
+
+The mentor answers in English when you write in English.
+
+### 🔁 How each week works
+
+Every week follows the same five gates, and your progress is saved in `PROGRESS.md` automatically. If you stop halfway, open the AI tool again next time and it picks up where you left off.
+
+| Gate | The AI mentor | You |
+| :--- | :--- | :--- |
+| **Gate 1** Warm-up | Asks you 1–2 questions based on the book's story | Answer in your own words |
+| **Gate 2** The exercise | In Week 1, sets up the Kotlin project first; then writes working-but-bad code, a new requirement and a set of **failing** tests, and tells you which file to change | Figure out exactly what's wrong with the code |
+| **Gate 3** Refactor | Gives hints in three levels when you're stuck; it won't write the solution unless you ask | **Refactor it yourself** until `./gradlew test` (Windows: `.\gradlew.bat test`) passes |
+| **Gate 4** 3D reward | Wires your code into the game, upgrades the 3D scene and starts the server | Play the weapon, level or skill you just built in your browser |
+| **Gate 5** Review | Reviews your code against the book's Java version and idiomatic Kotlin, then asks "did this really need the pattern?" | Answer, commit, and tag the week |
+
+The chapters and patterns for each week are in the 5-week syllabus below. Once you finish a week, you can compare your answer with the reference solutions on the [`solutions` branch](https://github.com/ChenZhu50/dungeon-design-patterns/tree/solutions).
+
+### 🎮 Path B: Just play the 3D trailer
+
+#### 📦 Installation
+
+**Option 1 · Command line (recommended)**: paste this one line into a terminal (macOS / Linux shell, Windows CMD or PowerShell 7+; no `npm install` needed), then open <http://localhost:8766>:
 
 ```bash
 git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon-design-patterns && node trailer/server.mjs
@@ -70,50 +133,30 @@ git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon
 
 **Option 3 · Zero install**: open the **[🎮 Live 3D Demo](https://chenzhu50.github.io/dungeon-design-patterns/)**.
 
-> To take the course, click **Fork** at the top right first, then `git clone` your own fork.
+#### How to play
 
-### Step 1: Play the 3D Trailer
+| Input | What happens | Pattern behind it |
+| :--- | :--- | :--- |
+| `W` `A` `S` `D` / arrow keys | Move; walking into an enemy attacks it | — |
+| `B` | Open the backpack: switch weapons, drag runes into weapon sockets (removing one costs gold) | Strategy · Decorator · Composite |
+| When you attack | Damage resolves block → shield → armor → HP, with a number for each step | Chain of Responsibility |
+| Boss fight | Rewrite the boss's tactics script in a panel | Interpreter |
+| `Z` | Hourglass: rewind to the previous turn | Memento |
+| `C` | Open the Kotlin / Java code X-ray | — |
 
-Once installed, run `node dungeon-3d-showcase/server.mjs` (port 8765) to see the course sandbox that evolves week by week.
-
-Orbit the 3D diorama, press `B` to open the backpack and drag-and-drop elemental runes into weapon sockets (Decorator), swap between Sword & Shield, Greatsword, and Dual-Blade 2-hit combos (Strategy), watch hits step through Block → Shield → Armor → HP (Chain of Responsibility), hot-edit the Boss's tactical DSL script on its unit frame (Interpreter), press `Z` to rewind time with the chronomancy hourglass (Memento), or press `C` to inspect live Kotlin/Java pattern code!
-
-### Step 2: Summon Your AI Architecture Mentor for Week 1
-
-1. Open this repository root as your active workspace in your AI coding tool (`AGENTS.md` and `PROGRESS.md` load automatically).
-2. Send a message in English (or Chinese) to kick off Week 1:
-   > **"Hi Mentor! Let's start Week 1!"**
-3. The agent will activate the [`start-week`](./.agents/skills/start-week/SKILL.md) SOP, bootstrap the `dungeon-server` Kotlin + Ktor project, drop the Week 1 spaghetti damage calculator and failing JUnit 5 tests, and hand you the keyboard!
+The trailer shows what you'll have built by the end of the course. During the course you build these features yourself, week by week, in `dungeon-3d-showcase/`.
 
 ---
 
-## ⚙️ Configuration & API Reference
+## 🗺️ 5-Week _DungeonCraft 3D_ Syllabus (`v0.2` → `v1.0`)
 
-The full reference is **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**; the most common parts are below.
-
-| Setting | Default | Notes |
-| :--- | :--- | :--- |
-| `PORT` env var | `8766` (trailer) / `8765` (course sandbox) | Local server port, e.g. `PORT=9000 node trailer/server.mjs` |
-| Bind address | `127.0.0.1` | Local machine only |
-| Three.js | `0.164.1` | Loaded from a CDN via the import map in `index.html`; pinned |
-| Weapon, rune and gold numbers | `WEAPONS`, `RUNES`, `UNSOCKET_COST` in `trailer/src/main.js` | Bump the scripts' `?v=N` after editing |
-
-From Week 1, the Kotlin `dungeon-server` and the 3D frontend talk over a JSON API on the same port (8765):
-
-| Endpoint | Request body | Response body | Purpose |
+| Week | 3D Gameplay Milestone | Patterns & Principles Covered | Idiomatic Kotlin Highlights |
 | :--- | :--- | :--- | :--- |
-| `GET /api/state` | — | `WorldViewDto` | Read the current world state |
-| `POST /api/action` | `PlayerActionRequest` (`actionType`: `MOVE_OR_ATTACK` / `CAST_SKILL` / `EQUIP_LOADOUT` / `OPEN_BAG` / `UNDO_MEMENTO` / `REPLAY_MACRO` / `NEXT_FLOOR`) | `WorldViewDto` | Run one action; returns the new state and an event list |
-
-| Key | Action |
-| :--- | :--- |
-| `W` `A` `S` `D` / arrow keys | Move or attack |
-| `B` / `I` | Backpack (pick a weapon, socket runes) |
-| `Z` | Rewind time (hourglass) |
-| `C` | Kotlin / Java code X-ray |
-| `Esc` | Back out one layer / menu |
-
-Full JSON fields and examples: [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md).
+| **Week 1** | ⚔️ Arsenal, Rune Socketing & Damage Chain | **Simple Factory**, **Strategy**, **Decorator**, **Chain of Responsibility** + SRP, OCP, DIP, LSP | Zero-boilerplate Decorators via `by` delegation; functional `fold` pipeline vs. `next`-pointer Chain of Responsibility |
+| **Week 2** | 🌋 3-Floor Biome Campaign & Monster Spawners | **Abstract Factory**, **Builder**, **Prototype** | Type-Safe Builder DSLs; exposing the `data class.copy()` shallow-copy trap |
+| **Week 3** | 🎒 10k-Tile Flyweight Map & Nested Loot Bags | **Flyweight**, **Composite**, **Iterator** | `sealed interface` composite loot trees; lazy `sequence { yield }` BFS/DFS iterators |
+| **Week 4** | ⚡ Shape×Element Skill Crafter & State Bus | **Bridge** (+ Composition over Inheritance), **State**, **Observer** | Exhaustive `sealed class` + `when` state machines; decoupled domain event bus |
+| **Week 5** | ⏳ Macro Combos, Boss DSL, 3D Replay & Rewind | **Command**, **Memento**, **Interpreter** _(`v1.0` Grand Finale)_ | Narrow-interface immutable snapshots; 3D command replay; `sealed interface` AST + exhaustive `when` DSL interpreter |
 
 ---
 
@@ -160,7 +203,7 @@ The course needs **JDK 17+**. Check with `java -version`; with several JDKs inst
 <details>
 <summary><b>The AI tool just wrote the answer / isn't acting as the mentor</b></summary>
 
-It didn't load the teaching rules. Open the **repository root** as the workspace: Claude Code reads `CLAUDE.md`, Copilot reads `.github/copilot-instructions.md`, other tools read `AGENTS.md`. You can also tell it: "Read AGENTS.md and PROGRESS.md first, then continue."
+It didn't load the teaching rules. Make sure you opened the **repository's top-level folder** (the one containing `AGENTS.md`): Claude Code reads `CLAUDE.md`, Copilot reads `.github/copilot-instructions.md`, other tools read `AGENTS.md`. You can also tell it: "Read AGENTS.md and PROGRESS.md first, then continue."
 </details>
 
 <details>
@@ -173,15 +216,33 @@ Still stuck? Ask in [Issues](https://github.com/ChenZhu50/dungeon-design-pattern
 
 ---
 
-## 🗺️ 5-Week _DungeonCraft 3D_ Syllabus (`v0.2` → `v1.0`)
+## ⚙️ Configuration & API Reference
 
-| Week | 3D Gameplay Milestone | Patterns & Principles Covered | Idiomatic Kotlin Highlights |
+The full reference is **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**; the most common parts are below.
+
+| Setting | Default | Notes |
+| :--- | :--- | :--- |
+| `PORT` env var | `8766` (trailer) / `8765` (course sandbox) | Local server port, e.g. `PORT=9000 node trailer/server.mjs` |
+| Bind address | `127.0.0.1` | Local machine only |
+| Three.js | `0.164.1` | Loaded from a CDN via the import map in `index.html`; pinned |
+| Weapon, rune and gold numbers | `WEAPONS`, `RUNES`, `UNSOCKET_COST` in `trailer/src/main.js` | Bump the scripts' `?v=N` after editing |
+
+From Week 1, the Kotlin `dungeon-server` and the 3D frontend talk over a JSON API on the same port (8765):
+
+| Endpoint | Request body | Response body | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Week 1** | ⚔️ Arsenal, Rune Socketing & Damage Chain | **Simple Factory**, **Strategy**, **Decorator**, **Chain of Responsibility** + SRP, OCP, DIP, LSP | Zero-boilerplate Decorators via `by` delegation; functional `fold` pipeline vs. `next`-pointer Chain of Responsibility |
-| **Week 2** | 🌋 3-Floor Biome Campaign & Monster Spawners | **Abstract Factory**, **Builder**, **Prototype** | Type-Safe Builder DSLs; exposing the `data class.copy()` shallow-copy trap |
-| **Week 3** | 🎒 10k-Tile Flyweight Map & Nested Loot Bags | **Flyweight**, **Composite**, **Iterator** | `sealed interface` composite loot trees; lazy `sequence { yield }` BFS/DFS iterators |
-| **Week 4** | ⚡ Shape×Element Skill Crafter & State Bus | **Bridge** (+ Composition over Inheritance), **State**, **Observer** | Exhaustive `sealed class` + `when` state machines; decoupled domain event bus |
-| **Week 5** | ⏳ Macro Combos, Boss DSL, 3D Replay & Rewind | **Command**, **Memento**, **Interpreter** _(`v1.0` Grand Finale)_ | Narrow-interface immutable snapshots; 3D command replay; `sealed interface` AST + exhaustive `when` DSL interpreter |
+| `GET /api/state` | — | `WorldViewDto` | Read the current world state |
+| `POST /api/action` | `PlayerActionRequest` (`actionType`: `MOVE_OR_ATTACK` / `CAST_SKILL` / `EQUIP_LOADOUT` / `OPEN_BAG` / `UNDO_MEMENTO` / `REPLAY_MACRO` / `NEXT_FLOOR`) | `WorldViewDto` | Run one action; returns the new state and an event list |
+
+| Key | Action |
+| :--- | :--- |
+| `W` `A` `S` `D` / arrow keys | Move or attack |
+| `B` / `I` | Backpack (pick a weapon, socket runes) |
+| `Z` | Rewind time (hourglass) |
+| `C` | Kotlin / Java code X-ray |
+| `Esc` | Back out one layer / menu |
+
+Full JSON fields and examples: [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md).
 
 ---
 

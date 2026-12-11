@@ -45,15 +45,76 @@
 
 ---
 
-## 🚀 快速开始（1 分钟上手）
+## 🚀 快速开始
 
-### 前置环境要求
+先选一条路：
 
-- **JDK 17+**（用于运行每周的 Kotlin 游戏核心与 JUnit 5 测试）
-- **Node.js 18+**（用于本地一键预览 3D 战棋前端）
-- 一款支持工作区规则的 AI 编程助手（**Antigravity / Claude Code / Cursor / Codex**）
+| 我想… | 去哪 | 要多久 |
+| :--- | :--- | :--- |
+| 🎮 **先看看游戏长什么样** | 打开 **[在线试玩](https://chenzhu50.github.io/dungeon-design-patterns/)**，或看下面的 [路线 B](#-路线-b只试玩-3d-预告片) 在本地运行 | 1 分钟 |
+| 📚 **跟着 AI 导师学完 16 种设计模式** | 照下面的 [路线 A](#-路线-a跟着-ai-导师学完整门课) 四步走 | 5 周，每周先读 2~3 章书 |
 
-### 📦 安装 (Installation)
+### 📚 路线 A：跟着 AI 导师学完整门课
+
+这门课没有视频，也没有现成的代码可抄。你在自己的电脑上，用 AI 编程工具打开这个仓库，AI 会扮演书里的老鸟「大鸟」：每周发给你一段烂代码和一组跑不过的测试，你自己动手重构，它负责提问、给提示、帮你接上 3D 游戏。
+
+**① 准备三样东西**
+
+| 需要 | 用途 | 检查方法 |
+| :--- | :--- | :--- |
+| JDK 17 或更高 | 运行你写的 Kotlin 代码和测试 | 终端运行 `java -version` |
+| Node.js 18 或更高 | 在浏览器里预览 3D 游戏 | 终端运行 `node -v` |
+| 一个能读取仓库规则的 AI 编程工具 | 当你的导师 | Claude Code、Cursor、Codex、GitHub Copilot（VS Code）、Antigravity 都可以 |
+
+再准备一本《大话设计模式》，每周要先读对应的章节。
+
+**② Fork 并克隆你自己的副本**
+
+点本页右上角的 **Fork**，把仓库复制到你自己的 GitHub 账号，再克隆**你自己的**那一份：
+
+```bash
+git clone https://github.com/<你的 GitHub 用户名>/dungeon-design-patterns.git
+cd dungeon-design-patterns
+```
+
+为什么要 Fork：你写的代码和学习进度（记录在 `PROGRESS.md`）都会存在你自己的仓库里，随时可以提交、换电脑接着学。
+
+**③ 用 AI 工具打开这个文件夹**
+
+把刚克隆下来的 `dungeon-design-patterns` 文件夹整个打开（打开文件夹本身，不要打开里面某个子文件夹）：
+
+| 工具 | 怎么打开 |
+| :--- | :--- |
+| Claude Code | 在这个文件夹里运行 `claude` |
+| Codex CLI | 在这个文件夹里运行 `codex` |
+| Cursor / Antigravity | 菜单 **File → Open Folder**，选这个文件夹，然后打开 AI 对话面板 |
+| GitHub Copilot | 用 VS Code 打开这个文件夹，在 Copilot Chat 里切到 **Agent** 模式 |
+
+不需要额外配置。仓库根目录的 `AGENTS.md`（Claude Code 读 `CLAUDE.md`，Copilot 读 `.github/copilot-instructions.md`）会告诉 AI 怎么当导师。如果它开口没有以「大鸟」的身份说话，就对它说：「先读 AGENTS.md 和 PROGRESS.md」。
+
+**④ 读书，然后开课**
+
+读完《大话设计模式》**第 0~6 章**，再跳读**第 24 章（职责链模式）**，然后对 AI 说：
+
+> 大鸟你好，Week 1 的书我看完了，我们开始 Week 1 吧！
+
+### 🔁 每一周是怎么进行的
+
+每周都按同样的 5 关推进，进度自动记在 `PROGRESS.md` 里。今天学不完也没关系，下次打开 AI 工具，它会从你停下的地方继续。
+
+| 关卡 | AI 导师做什么 | 你做什么 |
+| :--- | :--- | :--- |
+| **Gate 1** 开场提问 | 用书里的故事问你 1~2 个问题 | 用自己的话回答 |
+| **Gate 2** 发题 | 第一周先帮你建好 Kotlin 工程；然后写好一段能跑但很烂的代码、一个新需求和一组**跑不过**的测试，告诉你要改哪个文件 | 读懂烂代码到底烂在哪 |
+| **Gate 3** 重构 | 你卡住时，按三级给提示；你不开口要，它不会替你写 | **自己动手重构**，直到 `./gradlew test`（Windows：`.\gradlew.bat test`）全部通过 |
+| **Gate 4** 3D 奖励 | 把你的代码接进游戏，升级 3D 画面，启动服务 | 在浏览器里玩你刚写出来的武器、关卡或技能 |
+| **Gate 5** 复盘 | 对照原书 Java 写法和地道 Kotlin 写法点评你的代码，再问你「这里真的需要这个模式吗？」 | 回答问题，提交代码，打上本周的 Git Tag |
+
+每周要读的章节和学到的模式，见下方的「5 周课程路线图」。学完一周想对答案，可以去 [`solutions` 分支](https://github.com/ChenZhu50/dungeon-design-patterns/tree/solutions) 看标答。
+
+### 🎮 路线 B：只试玩 3D 预告片
+
+#### 📦 安装 (Installation)
 
 **方式一 · 命令行（推荐）**：复制下面这一行到终端运行（macOS / Linux、Windows CMD 或 PowerShell 7+ 都可以，不需要 `npm install`），然后浏览器打开 <http://localhost:8766>：
 
@@ -69,50 +130,30 @@ git clone https://github.com/ChenZhu50/dungeon-design-patterns.git && cd dungeon
 
 **方式三 · 免安装**：直接打开 **[🎮 在线试玩](https://chenzhu50.github.io/dungeon-design-patterns/)**。
 
-> 想跟着课程学习的话，先点右上角 **Fork** 把仓库复制到自己账号，再 `git clone` 你自己的 Fork。
+#### 怎么玩
 
-### 第一步：试玩完整版 3D 预告片
+| 操作 | 效果 | 背后的设计模式 |
+| :--- | :--- | :--- |
+| `W` `A` `S` `D` / 方向键 | 移动；走向敌人就是攻击 | — |
+| `B` | 打开背包，换武器、把符文拖进武器槽（拆下来要花金币） | 策略 · 装饰 · 组合 |
+| 攻击时 | 伤害按「格挡 → 碎盾 → 护甲 → 扣血」逐层飘字 | 职责链 |
+| 领主战 | 在面板里改写领主的战术脚本 | 解释器 |
+| `Z` | 时光沙漏，回到上一回合 | 备忘录 |
+| `C` | 打开 Kotlin / Java 代码透视 | — |
 
-安装好后，想看随课程每周演进的教学端，运行 `node dungeon-3d-showcase/server.mjs`（端口 8765）。
-
-支持 360° 拖拽旋转沙盘、按 `B` 打开背包拖拽镶嵌符文（装饰模式）、切换单手剑盾/双手重剑/双刃两段连斩（策略模式）、逐级飘字减伤结算（职责链模式）、实时改写领主战术脚本（解释器模式）、按 `Z` 发动时光沙漏回溯（备忘录模式）以及按 `C` 打开 Kotlin/Java 实时代码透视。
-
-### 第二步：召唤你的专属 AI 架构导师开启 Week 1
-
-1. 将本仓库根目录作为工作区（Workspace）在你的 AI 编程工具中打开（工具会自动加载 [`AGENTS.md`](./AGENTS.md) 最高教学宪法与 [`PROGRESS.md`](./PROGRESS.md) 进度状态机）；
-2. 配合阅读《大话设计模式》**第 0 ~ 6 章（并跳读第 24 章职责链模式）**后，直接对 Agent 发送：
-   > **“大鸟你好，Week 1 的书我看完了，我们开始 Week 1 吧！”**
-3. Agent 将自动触发 [`start-week`](./.agents/skills/start-week/SKILL.md) 技能，为你初始化 Kotlin 工程、投放“小菜初版烂代码”与红灯验收单测，开启你的重构闯关之旅！
+预告片是这门课学完以后能做出来的样子。课程里你会在 `dungeon-3d-showcase/` 这个版本上，一周周亲手把这些功能做出来。
 
 ---
 
-## ⚙️ 配置与 API 参考
+## 🗺️ 5 周《DungeonCraft 3D》课程路线图（`v0.2` → `v1.0`）
 
-完整参考见 **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**，下面是最常用的部分。
-
-| 配置项 | 默认值 | 说明 |
-| :--- | :--- | :--- |
-| 环境变量 `PORT` | `8766`（预告片）/ `8765`（课程端） | 本地服务器端口，例：`PORT=9000 node trailer/server.mjs` |
-| 监听地址 | `127.0.0.1` | 只允许本机访问 |
-| Three.js | `0.164.1` | 通过 `index.html` 的 import map 从 CDN 加载，固定版本 |
-| 武器、符文、金币数值 | `trailer/src/main.js` 中的 `WEAPONS`、`RUNES`、`UNSOCKET_COST` | 改完把脚本的 `?v=N` 加 1 |
-
-Week 1 起，Kotlin `dungeon-server` 与 3D 前端通过 JSON 接口通信（同一端口 8765）：
-
-| 接口 | 请求体 | 响应体 | 作用 |
+| 周次 | 3D 战棋进化模块 | 攻克的设计模式与原则（对应《大话设计模式》章号） | Kotlin 进阶特性看点 |
 | :--- | :--- | :--- | :--- |
-| `GET /api/state` | — | `WorldViewDto` | 读取当前世界状态 |
-| `POST /api/action` | `PlayerActionRequest`（`actionType`：`MOVE_OR_ATTACK` / `CAST_SKILL` / `EQUIP_LOADOUT` / `OPEN_BAG` / `UNDO_MEMENTO` / `REPLAY_MACRO` / `NEXT_FLOOR`） | `WorldViewDto` | 执行一个动作，返回新状态与事件列表 |
-
-| 按键 | 作用 |
-| :--- | :--- |
-| `W` `A` `S` `D` / 方向键 | 移动或攻击 |
-| `B` / `I` | 背包（选择武器、镶嵌符文） |
-| `Z` | 时光沙漏回溯 |
-| `C` | Kotlin / Java 代码透视 |
-| `Esc` | 逐层返回 / 菜单 |
-
-完整 JSON 字段与示例见 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md)。
+| **Week 1** | ⚔️ 多职业武器库、符文镶嵌与减伤链 | **简单工厂**(Ch1)、**策略**(Ch2)、**装饰**(Ch6)、**职责链**(Ch24) + 四大原则(Ch3-5) | `by` 类委托零样板装饰器；高阶函数 vs 策略接口；`fold` 函数式链 vs `next` 指针职责链 |
+| **Week 2** | 🌋 三层主题生态关卡与刷怪笼 | **抽象工厂**(Ch15)、**建造者**(Ch13)、**原型**(Ch9) | Type-Safe Builder DSL；剖析 `data class.copy()` 浅拷贝陷阱 |
+| **Week 3** | 🎒 万格地形享元池与树状背包 | **享元**(Ch26)、**组合**(Ch19)、**迭代器**(Ch20) | `sealed interface` 组合树；`sequence { yield }` 惰性 BFS/DFS 迭代器 |
+| **Week 4** | ⚡ 形态×元素技能台与状态总线 | **桥接**+合成复用(Ch22)、**状态**(Ch16)、**观察者**(Ch14) | `sealed class` + 穷举 `when` 状态机；解耦领域事件总线 |
+| **Week 5** | ⏳ 连招宏、战术 DSL、3D 回放与沙漏 | **命令**(Ch23)、**备忘录**(Ch18)、**解释器**(Ch27) _（`v1.0` 游戏通关）_ | 窄接口隐藏私有不可变快照；指令回放引擎；`sealed interface` AST + 穷举 `when` 迷你 DSL 解释器 |
 
 ---
 
@@ -159,7 +200,7 @@ $env:PORT=9000; node trailer/server.mjs    # Windows PowerShell
 <details>
 <summary><b>AI 工具直接把答案写出来了 / 没有扮演「大鸟」</b></summary>
 
-说明它没读到教学宪法。确认你打开的是**仓库根目录**；Claude Code 读 `CLAUDE.md`，Copilot 读 `.github/copilot-instructions.md`，其他工具读 `AGENTS.md`。也可以直接对它说：「先读 AGENTS.md 和 PROGRESS.md，再继续」。
+说明它没读到教学规则。确认你打开的是**仓库最外层的文件夹**（里面能看到 `AGENTS.md` 的那一层）；Claude Code 读 `CLAUDE.md`，Copilot 读 `.github/copilot-instructions.md`，其他工具读 `AGENTS.md`。也可以直接对它说：「先读 AGENTS.md 和 PROGRESS.md，再继续」。
 </details>
 
 <details>
@@ -172,15 +213,33 @@ $env:PORT=9000; node trailer/server.mjs    # Windows PowerShell
 
 ---
 
-## 🗺️ 5 周《DungeonCraft 3D》课程路线图（`v0.2` → `v1.0`）
+## ⚙️ 配置与 API 参考
 
-| 周次 | 3D 战棋进化模块 | 攻克的设计模式与原则（对应《大话设计模式》章号） | Kotlin 进阶特性看点 |
+完整参考见 **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**，下面是最常用的部分。
+
+| 配置项 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| 环境变量 `PORT` | `8766`（预告片）/ `8765`（课程端） | 本地服务器端口，例：`PORT=9000 node trailer/server.mjs` |
+| 监听地址 | `127.0.0.1` | 只允许本机访问 |
+| Three.js | `0.164.1` | 通过 `index.html` 的 import map 从 CDN 加载，固定版本 |
+| 武器、符文、金币数值 | `trailer/src/main.js` 中的 `WEAPONS`、`RUNES`、`UNSOCKET_COST` | 改完把脚本的 `?v=N` 加 1 |
+
+Week 1 起，Kotlin `dungeon-server` 与 3D 前端通过 JSON 接口通信（同一端口 8765）：
+
+| 接口 | 请求体 | 响应体 | 作用 |
 | :--- | :--- | :--- | :--- |
-| **Week 1** | ⚔️ 多职业武器库、符文镶嵌与减伤链 | **简单工厂**(Ch1)、**策略**(Ch2)、**装饰**(Ch6)、**职责链**(Ch24) + 四大原则(Ch3-5) | `by` 类委托零样板装饰器；高阶函数 vs 策略接口；`fold` 函数式链 vs `next` 指针职责链 |
-| **Week 2** | 🌋 三层主题生态关卡与刷怪笼 | **抽象工厂**(Ch15)、**建造者**(Ch13)、**原型**(Ch9) | Type-Safe Builder DSL；剖析 `data class.copy()` 浅拷贝陷阱 |
-| **Week 3** | 🎒 万格地形享元池与树状背包 | **享元**(Ch26)、**组合**(Ch19)、**迭代器**(Ch20) | `sealed interface` 组合树；`sequence { yield }` 惰性 BFS/DFS 迭代器 |
-| **Week 4** | ⚡ 形态×元素技能台与状态总线 | **桥接**+合成复用(Ch22)、**状态**(Ch16)、**观察者**(Ch14) | `sealed class` + 穷举 `when` 状态机；解耦领域事件总线 |
-| **Week 5** | ⏳ 连招宏、战术 DSL、3D 回放与沙漏 | **命令**(Ch23)、**备忘录**(Ch18)、**解释器**(Ch27) _（`v1.0` 游戏通关）_ | 窄接口隐藏私有不可变快照；指令回放引擎；`sealed interface` AST + 穷举 `when` 迷你 DSL 解释器 |
+| `GET /api/state` | — | `WorldViewDto` | 读取当前世界状态 |
+| `POST /api/action` | `PlayerActionRequest`（`actionType`：`MOVE_OR_ATTACK` / `CAST_SKILL` / `EQUIP_LOADOUT` / `OPEN_BAG` / `UNDO_MEMENTO` / `REPLAY_MACRO` / `NEXT_FLOOR`） | `WorldViewDto` | 执行一个动作，返回新状态与事件列表 |
+
+| 按键 | 作用 |
+| :--- | :--- |
+| `W` `A` `S` `D` / 方向键 | 移动或攻击 |
+| `B` / `I` | 背包（选择武器、镶嵌符文） |
+| `Z` | 时光沙漏回溯 |
+| `C` | Kotlin / Java 代码透视 |
+| `Esc` | 逐层返回 / 菜单 |
+
+完整 JSON 字段与示例见 [`docs/ARCHITECTURE_SPEC.md`](./docs/ARCHITECTURE_SPEC.md)。
 
 ---
 
